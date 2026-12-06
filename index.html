@@ -23,7 +23,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, query, orderBy, limit, where, writeBatch, runTransaction, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, query, orderBy, startAfter, limit, where, writeBatch, runTransaction, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCnCxBurG8x82dgCLIbps-3yUk9P7FgK6k",
@@ -75,7 +75,7 @@
             };
             return w;
         };
-        window.fb = { db, doc, setDoc: guardedSetDoc, getDoc, deleteDoc: guardedDeleteDoc, onSnapshot, collection, getDocs, query, orderBy, limit, where, writeBatch: guardedWriteBatch, runTransaction, arrayUnion, arrayRemove };
+        window.fb = { db, doc, setDoc: guardedSetDoc, getDoc, deleteDoc: guardedDeleteDoc, onSnapshot, collection, getDocs, query, orderBy, startAfter, limit, where, writeBatch: guardedWriteBatch, runTransaction, arrayUnion, arrayRemove };
 
         const VAPID_KEY = 'BA7OQYZQ_WjIR2I5lHhET67VDtaZgVVOtN1luCRI8fGW2Tei5tFXsPrMW6TTAYntI7FbxJOAMScf1eY-ZjZ66Sk';
         window.gmgGetPushToken = async (reg) => {
@@ -151,6 +151,43 @@
         .gs-s{font-size:11px;letter-spacing:4px;color:#9fb0d0;margin-top:4px}
         .gs-l{height:3px;width:0;margin:18px auto 14px;background:linear-gradient(90deg,#f59e0b,#3b82f6);border-radius:2px;animation:gsLine 1s ease .6s forwards}
         .gs-k{font-size:20px;font-weight:700;color:#f59e0b;opacity:0;animation:gsUp .8s ease 1s forwards}
+    </style>
+    <style>
+        .gmg-hours-summary {
+            display: grid;
+            width: 100%;
+            gap: .55rem;
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            border-radius: .85rem;
+            padding: .7rem .8rem;
+            color: #172554;
+            text-align: start;
+        }
+        button.gmg-hours-summary:hover, button.gmg-hours-summary:focus-visible {
+            background: #dbeafe;
+            border-color: #93c5fd;
+        }
+        .gmg-hours-label { color: #1e40af; font-size: .7rem; font-weight: 700; }
+        .gmg-hours-number { font-size: 1.35rem; line-height: 1.15; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .gmg-hours-unit { color: #334155; font-size: .72rem; font-weight: 700; }
+        .gmg-inspection-status {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: .3rem .5rem;
+            padding-top: .45rem;
+            border-top: 1px solid #bfdbfe;
+            color: #334155;
+            font-size: .65rem;
+        }
+        .gmg-inspection-status time { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+        .gmg-inspection-chip { display: inline-flex; align-items: center; gap: .25rem; border-radius: 999px; padding: .12rem .43rem; font-weight: 800; }
+        .gmg-inspection-chip::before { content: ''; width: .35rem; height: .35rem; border-radius: 50%; background: currentColor; }
+        .gmg-inspection-chip[data-status="running"], .gmg-inspection-chip[data-status="loading"] { background: #dcfce7; color: #166534; }
+        .gmg-inspection-chip[data-status="unloading"] { background: #e0f2fe; color: #075985; }
+        .gmg-inspection-chip[data-status="standby"] { background: #fef3c7; color: #854d0e; }
+        .gmg-inspection-chip[data-status="off"] { background: #e2e8f0; color: #334155; }
     </style>
 </head>
 <body class="text-slate-800 antialiased overflow-hidden flex h-screen">
@@ -340,17 +377,6 @@
 
                 
 <button type="button" onclick="openPmReport()" class="rounded-xl bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800" data-i18n="dash_pm_report_btn"><i class="fas fa-file-pdf"></i> تقرير الصيانة الدورية حسب الفترة</button>
-<div id="predictiveAlertBanner" class="hidden bg-amber-50 border-r-4 border-amber-500 p-4 rounded-xl shadow-sm flex items-start justify-between gap-3">
-                    <div class="flex items-start gap-3">
-                        <i class="fas fa-bell text-amber-600 text-xl mt-0.5 animate-bounce"></i>
-                        <div>
-                            <h4 class="font-bold text-amber-900 text-sm" data-i18n="pm_priorities_title">أولويات صيانة الضواغط لدورة 4000 ساعة</h4>
-                            <p id="predictiveAlertText" class="text-xs text-amber-800 mt-1"></p>
-                            <ol id="predictiveAlertList" class="list-decimal ps-5 space-y-1 text-xs text-amber-950 mt-2"></ol>
-                        </div>
-                    </div>
-                </div>
-
                 <div id="lowStockBanner" class="hidden bg-red-50 border-r-4 border-red-500 p-4 rounded-xl shadow-sm flex items-start justify-between gap-3">
                     <div class="flex items-start gap-3">
                         <i class="fas fa-boxes-stacked text-red-600 text-xl mt-0.5"></i>
@@ -475,13 +501,6 @@
                     </div>
                 </div>
                 
-                <form onsubmit="savePmWarningThreshold(event)" class="rounded-xl border border-amber-200 bg-amber-50 p-4 flex flex-wrap items-end gap-3">
-                    <label class="text-sm font-bold">تنبيه صيانة الضواغط عند تبقّي
-                        <input id="pmWarningThreshold" type="number" min="1" max="3999" step="1" required value="400" class="block mt-1 w-28 rounded-lg border p-2" aria-label="عدد الساعات المتبقية قبل التنبيه">
-                    </label>
-                    <span class="text-sm" data-i18n="admin_threshold_hour">ساعة</span>
-                    <button type="submit" class="rounded-lg bg-amber-800 px-4 py-2 text-sm font-bold text-white" data-i18n="admin_save_threshold">حفظ حد التنبيه</button>
-                </form>
 
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -856,7 +875,7 @@
                                     <i class="fas fa-boxes-stacked text-emerald-600 text-xl"></i>
                                     <span data-i18n="inv_title">إدارة مخزون قطع الغيار والزيوت (مع الخصم التلقائي عند الصيانة والأعطال)</span>
                                 </h3>
-                                <p class="text-xs text-slate-500 mt-0.5" data-i18n="inv_desc">يُخصم الزيت تلقائياً عند تسجيل عدد اللترات في بنود الصيانة أو دورات الـ 4000 ساعة أو البلاغات، وينبهك عند وصول الرصيد للحد الأدنى.</p>
+                                <p class="text-xs text-slate-500 mt-0.5" data-i18n="inv_desc">يُخصم الزيت تلقائياً عند تسجيل عدد اللترات في بنود الصيانة أو أعمال الصيانة المسجلة أو البلاغات، وينبهك عند وصول الرصيد للحد الأدنى.</p>
                             </div>
                             <button type="button" onclick="gmgPro.inventory()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs shadow-sm flex items-center gap-1.5 self-start sm:self-center">
                                 <i class="fas fa-warehouse"></i> <span data-i18n="inv_open_full">فتح شاشة المخزن الكاملة</span>
@@ -1041,6 +1060,7 @@
                             <tbody id="ih-table-body" class="bg-white divide-y divide-slate-100">
                             </tbody>
                         </table>
+                        <button type="button" id="ih-more" onclick="loadInspectionHistory()" class="hidden mt-3 rounded-lg border px-3 py-2 text-xs font-bold text-primary disabled:opacity-50"></button>
                     </div>
                 </div>
 
@@ -1074,14 +1094,12 @@
                 <div id="view-hours-management" class="hidden-view space-y-4">
                     <input type="hidden" id="uh-equipId">
                     <input type="hidden" id="uh-editCycleId" value="">
-                    <div class="bg-blue-50 border border-blue-200 p-4 rounded-xl flex items-center justify-between">
-                        <div>
-                            <h4 class="font-bold text-primary text-sm" id="uh-equipName">Equipment Name</h4>
-                            <p class="text-xs text-blue-700 mt-0.5" data-i18n="hours_cycle_note">كل دورة تشغيل 4000 ساعة تتطلب تغيير الزيوت وقطع الغيار.</p>
-                        </div>
+                    <div class="space-y-2">
+                        <h4 class="font-bold text-primary text-sm" id="uh-equipName"></h4>
+                        <div id="uh-hours-summary" class="gmg-hours-summary"></div>
                     </div>
 
-                    <div id="gmg-runtime-controls" hidden class="rounded-xl border p-3 text-sm">
+                    <div id="gmg-runtime-controls" class="rounded-xl border p-3 text-sm">
                         <p class="font-bold">الساعات حسب حالة التشغيل المسجلة: <span id="gmg-runtime-live" dir="ltr"></span></p>
                         <div class="mt-2 flex gap-2">
 
@@ -1106,7 +1124,6 @@
                     </div>
 
                     <button type="button" onclick="openRuntimeReport()" class="rounded-xl bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800" data-i18n="hours_rt_report_btn"><i class="fas fa-clock"></i> تقرير ساعات التشغيل (آخر 30 يوم)</button>
-                    <div id="uh-service-schedule" class="text-xs space-y-1"></div>
                     <div class="border-t pt-4 space-y-3">
                         <div class="bg-emerald-50/70 border border-emerald-200 p-3 rounded-xl space-y-2.5">
                             <div class="flex justify-between items-center">
@@ -1143,7 +1160,7 @@
                             </button>
                         </div>
 
-                        <h5 class="font-bold text-slate-800 text-sm flex items-center gap-2"><i class="fas fa-history text-secondary"></i> سجـل دورات الصيانة السابقة (4000 Hrs History)</h5>
+                        <h5 class="font-bold text-slate-800 text-sm flex items-center gap-2"><i class="fas fa-history text-secondary"></i> سجل أعمال الصيانة السابقة</h5>
                         <div class="max-h-48 overflow-y-auto space-y-2 pr-1" id="uh-cycles-container">
                         </div>
                     </div>
@@ -1325,7 +1342,7 @@
                     <!-- أزرار إضافية في نافذة الـ QR الشامل -->
                     <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200">
                         <button type="button" onclick="qrHubAction('hours')" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5">
-                            <i class="fas fa-clock text-primary"></i> <span data-i18n="qrhub_hours">الساعات و 4000h</span>
+                            <i class="fas fa-clock text-primary"></i> <span data-i18n="qrhub_hours">ساعات التشغيل</span>
                         </button>
                         <button type="button" onclick="qrHubAction('history')" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5">
                             <i class="fas fa-clock-rotate-left text-secondary"></i> <span data-i18n="qrhub_history">السجل الشامل</span>
@@ -1561,7 +1578,6 @@
                 qr_scan_now: "مسح QR المعدة الآن",
                 qr_labels: "ملصقات QR للمعدات",
                 dash_pm_report_btn: '<i class="fas fa-file-pdf"></i> تقرير الصيانة الدورية حسب الفترة',
-                pm_priorities_title: "أولويات صيانة الضواغط لدورة 4000 ساعة",
                 low_stock_title: "تنبيه مخزون: أصناف وصلت للحد الأدنى",
                 pm_overdue: "متأخرة",
                 pm_due_now: "الصيانة مستحقة",
@@ -1574,7 +1590,7 @@
                 lowstock_need_reorder: "يوجد {n} صنف يحتاج إعادة طلب.",
                 eq_active_issue: "عطل نشط",
                 eq_qr_hub: "QR الشامل",
-                eq_manage_hours: "إدارة الساعات والصيانة (4000h)",
+                eq_manage_hours: "ساعات التشغيل",
                 eq_remaining: "المتبقي",
                 eq_daily: "يومي",
                 eq_pm: "صيانة",
@@ -1588,7 +1604,6 @@
                 issues_none: "لا توجد بلاغات نشطة",
                 issues_title: "البلاغات النشطة",
                 due_open_equip: "فتح المعدة",
-                due_4000h: "صيانة 4000 ساعة مستحقة",
                 due_close_details: "إغلاق / تفاصيل",
                 due_none: "لا توجد معدات تحتاج صيانة",
                 due_title: "معدات تحتاج إلى صيانة",
@@ -1655,7 +1670,7 @@
                 di_auto_issue: "فتح بلاغ عطل طارئ تلقائياً بهذه الملاحظة عند حفظ الفحص",
                 insp_history_title: "سجل فحص",
                 edit_btn: "تعديل",
-                hours_cycle_note: "كل دورة تشغيل 4000 ساعة تتطلب تغيير الزيوت وقطع الغيار.",
+                hours_cycle_note: "إجمالي الساعات يعتمد على آخر قراءة محفوظة من العداد.",
                 hours_correct_title: '<i class="fas fa-pen-to-square text-amber-600"></i> تصحيح قراءة عداد خاطئة',
                 hours_correct_desc: "إذا أُدخلت قراءة عداد خاطئة (أعلى أو أقل من الحقيقة)، صحّحها هنا مع ذكر السبب. سيتم تسجيل التصحيح في سجل القراءات.",
                 hours_correct_btn: "تصحيح القراءة",
@@ -1666,9 +1681,9 @@
                 hours_cycle_backdate_note: "تسجيل عمل بتاريخ سابق لا يخصم من المخزون.",
                 hours_cycle_oil: "كمية الزيت المضافة / المستبدلة (لتر)",
                 hours_cycle_notes: "ملاحظات الدورة (فلاتر / سيور / قطع غيار)",
-                hours_modal_title: "إدارة الساعات وصيانة 4000h",
+                hours_modal_title: "ساعات التشغيل",
                 hours_no_stock_part: "بدون قطعة من المخزون",
-                hours_no_cycles: "لا توجد دورات صيانة 4000 ساعة مسجلة بعد. عند وصول المعدة لموعد الصيانة، قم بتسجيل الدورة هنا.",
+                hours_no_cycles: "لا توجد أعمال صيانة مسجلة هنا بعد.",
                 hours_at: "عند",
                 hours_cycle_tech: "الفني المسؤول",
                 hours_cycle_default: "دورة صيانة",
@@ -1720,11 +1735,10 @@
                 qrhub_issue_desc: "إرسال تنبيه فوري للفريق أو المشاركة في إصلاح عطل",
                 qrhub_manual: "فتح كتالوج المعدة (PDF)",
                 qrhub_manual_desc: "دليل التشغيل والصيانة ومخططات Google Drive",
-                qrhub_hours: "الساعات و 4000h",
+                qrhub_hours: "ساعات التشغيل",
                 qrhub_history: "السجل الشامل",
                 qrhub_printqr: "ملصق الـ QR",
                 qrhub_hours_label: "الساعات",
-                qrhub_next4000: "4000h القادمة",
                 qrhub_specs: "المواصفات السريعة وأرقام القطع",
                 qrhub_active_issue: "يوجد بلاغ عطل نشط على هذه المعدة!",
                 qrhub_techs_joined: "فنيين مشاركين",
@@ -1831,7 +1845,7 @@
                 updates_notes_label: "رسالة التحديث التوضيحية للمستخدمين",
                 updates_broadcast_btn: "🚀 إرسال إشعار التحديث الفوري لجميع أجهزة المستخدمين الآن",
                 inv_title: "إدارة مخزون قطع الغيار والزيوت (مع الخصم التلقائي عند الصيانة والأعطال)",
-                inv_desc: "يُخصم الزيت تلقائياً عند تسجيل عدد اللترات في بنود الصيانة أو دورات الـ 4000 ساعة أو البلاغات، وينبهك عند وصول الرصيد للحد الأدنى.",
+                inv_desc: "يُخصم الزيت تلقائياً عند تسجيل عدد اللترات في بنود الصيانة أو أعمال الصيانة المسجلة أو البلاغات، وينبهك عند وصول الرصيد للحد الأدنى.",
                 inv_open_full: "فتح شاشة المخزن الكاملة",
                 inv_name: "اسم الصنف (زيت / فلتر / سير / رولمان بلي)",
                 inv_cat_unit: "الفئة والوحدة",
@@ -1933,7 +1947,6 @@
                 qr_scan_now: "Scan Equipment QR Now",
                 qr_labels: "Equipment QR Labels",
                 dash_pm_report_btn: '<i class="fas fa-file-pdf"></i> PM Report by Period',
-                pm_priorities_title: "Compressor 4000h Maintenance Priorities",
                 low_stock_title: "Stock Alert: Items at Minimum Level",
                 pm_overdue: "Overdue by",
                 pm_due_now: "Maintenance due",
@@ -1946,7 +1959,7 @@
                 lowstock_need_reorder: "{n} item(s) need reordering.",
                 eq_active_issue: "Active Issue",
                 eq_qr_hub: "QR Hub",
-                eq_manage_hours: "Manage Hours & Maintenance (4000h)",
+                eq_manage_hours: "Operating Hours",
                 eq_remaining: "Remaining",
                 eq_daily: "Daily",
                 eq_pm: "PM",
@@ -1960,7 +1973,6 @@
                 issues_none: "No active issues",
                 issues_title: "Active Issues",
                 due_open_equip: "Open Equipment",
-                due_4000h: "4000h maintenance due",
                 due_close_details: "Close / Details",
                 due_none: "No equipment needs maintenance",
                 due_title: "Equipment Needing Maintenance",
@@ -2027,7 +2039,7 @@
                 di_auto_issue: "Auto-open an urgent issue with this note when saving the inspection",
                 insp_history_title: "Inspection History",
                 edit_btn: "Edit",
-                hours_cycle_note: "Every 4000 running hours requires changing oils and spare parts.",
+                hours_cycle_note: "Total hours are based on the last saved meter reading.",
                 hours_correct_title: '<i class="fas fa-pen-to-square text-amber-600"></i> Correct a Wrong Meter Reading',
                 hours_correct_desc: "If a wrong meter reading was entered (higher or lower than actual), correct it here with the reason. The correction will be recorded in the readings log.",
                 hours_correct_btn: "Correct Reading",
@@ -2038,9 +2050,9 @@
                 hours_cycle_backdate_note: "Recording work with a past date does not deduct from stock.",
                 hours_cycle_oil: "Oil Added / Replaced (L)",
                 hours_cycle_notes: "Cycle Notes (filters / belts / spare parts)",
-                hours_modal_title: "4000h Hours Management",
+                hours_modal_title: "Operating Hours",
                 hours_no_stock_part: "No stock part",
-                hours_no_cycles: "No 4000h maintenance cycles recorded yet. When the equipment reaches its maintenance time, record the cycle here.",
+                hours_no_cycles: "No maintenance work has been recorded here yet.",
                 hours_at: "at",
                 hours_cycle_tech: "Technician in charge",
                 hours_cycle_default: "Maintenance cycle",
@@ -2092,11 +2104,10 @@
                 qrhub_issue_desc: "Send an instant team alert or join fixing an issue",
                 qrhub_manual: "Open Equipment Manual (PDF)",
                 qrhub_manual_desc: "Operation & maintenance guide and Google Drive drawings",
-                qrhub_hours: "Hours & 4000h",
+                qrhub_hours: "Operating Hours",
                 qrhub_history: "Full History",
                 qrhub_printqr: "QR Label",
                 qrhub_hours_label: "Hours",
-                qrhub_next4000: "Next 4000h",
                 qrhub_specs: "Quick specs & part numbers",
                 qrhub_active_issue: "There is an active issue on this equipment!",
                 qrhub_techs_joined: "technicians involved",
@@ -2203,7 +2214,7 @@
                 updates_notes_label: "Update Message for Users",
                 updates_broadcast_btn: "🚀 Send Instant Update Notice to All User Devices Now",
                 inv_title: "Spare Parts & Oil Stock Management (auto-deducted on maintenance & issues)",
-                inv_desc: "Oil is auto-deducted when liters are recorded in PM tasks, 4000h cycles or issues, and you are alerted when stock reaches the minimum.",
+                inv_desc: "Oil is auto-deducted when liters are recorded in PM tasks, recorded maintenance work or issues, and you are alerted when stock reaches the minimum.",
                 inv_open_full: "Open Full Inventory Screen",
                 inv_name: "Item Name (oil / filter / belt / bearing)",
                 inv_cat_unit: "Category & Unit",
@@ -2621,7 +2632,7 @@
                 return 't' + (h >>> 0).toString(36) + s.length.toString(36);
             };
             const eachEq = (fs, fn) => (fs || []).forEach(fa => (fa.departments || []).forEach(d => (d.equipment || []).forEach(e => fn(e, fa, d))));
-            const stripHours = (factories) => { const c = JSON.parse(JSON.stringify(factories)); eachEq(c, e => { e.hours = 0; delete e.runtimeStartedAt; delete e.meterRecordedAt; delete e.serviceAnchors; delete e.meterFace; delete e.meterRolloverOffset; }); return c; };
+            const stripHours = (factories) => { const c = JSON.parse(JSON.stringify(factories)); eachEq(c, e => { e.hours = 0; delete e.runtimeStartedAt; delete e.meterRecordedAt; delete e.meterInspectionId; delete e.serviceAnchors; delete e.meterFace; delete e.meterRolloverOffset; }); return c; };
 
             const raw = { factories: null, hours: {}, pm: {}, alertsRecent: [], alertsOpen: [], users: null };
             let unsubs = [];
@@ -2651,6 +2662,7 @@
                     e.runtimeStartedAt = Number(h?.runtimeStartedAt) || 0;
                     e.meterRecordedAt = Number(h?.meterRecordedAt) || 0;
                     e.meterFace = h?.meterFace == null ? Number(e.hours) || 0 : Number(h.meterFace) || 0;
+                    e.meterInspectionId = h?.meterInspectionId || '';
                     e.meterRolloverOffset = Number(h?.meterRolloverOffset) || 0;
                     e.serviceAnchors = h?.serviceAnchors || {};
                     if (e.id === 'ms_turb' && e.type === 'other') e.type = 'fan';
@@ -2756,13 +2768,6 @@
                     }
                 }, err('appVersion')));
 
-                unsubs.push(f.onSnapshot(dref('cfg', 'pmWarning'), (s) => {
-                    pmWarningHours = validPmWarning(s.data()?.hours) ? Number(s.data().hours) : 400;
-                    const input = document.getElementById('pmWarningThreshold');
-                    if (document.activeElement !== input) input.value = pmWarningHours;
-                    renderPmPriorities();
-                }, err('pmWarning')));
-
                 unsubs.push(f.onSnapshot(dref('cfg', 'inventory'), (s) => {
                     if (s.exists() && Array.isArray(s.data().items)) {
                         appState.inventory = s.data().items;
@@ -2861,7 +2866,6 @@
             return {
                 start, stop,
                 saveAiConfig: (cfg) => F().setDoc(dref('cfg', 'ai'), clean({ ...cfg, updatedAt: Date.now() })),
-                savePmWarning: (hours) => F().setDoc(dref('cfg', 'pmWarning'), { hours }),
                 broadcastAppVersion: (vData) => F().setDoc(dref('cfg', 'appVersion'), clean({ ...vData, updatedAt: Date.now() })),
                 saveFactories: (factories) => F().setDoc(dref('cfg', 'factories'), { factories: clean(stripHours(factories)), updatedAt: Date.now() }),
                 saveUsersConfig: (cfg) => F().setDoc(dref('cfg', 'users'), clean({ ...cfg, updatedAt: Date.now() })),
@@ -3075,24 +3079,34 @@
                             const keys = record.spareParts.map(part => ({key: 'part_' + encodeURIComponent(part.id), label: part.name}));
                             keys.push({key: 'work_' + encodeURIComponent(record.task.trim().toLowerCase()), label: record.task});
                             tx.set(meterRef, {serviceAnchors: recordServiceAnchors(meter.serviceAnchors,
-                                keys, record.id, record.date, eff.effective), meterFace: eff.face, meterRolloverOffset: eff.offset}, {merge:true});
+                                keys, record.id, record.date, eff.effective)}, {merge:true});
                             tx.set(dref('eq', equipId, 'readings', 'rd_' + record.id), clean({ value: record.meterHours, effective: eff.effective, at: Date.parse(record.date) || Date.now(), byUser: record.byUser, byUserId: record.byUserId, source: 'pm', refId: record.id, rollover: eff.rollover }));
                         }
                     });
                 },
-                addInspection: (equipId, rec) => {
+                addInspection: (equipId, rec, confirmedRollover = false) => {
                     const f = F(), inspectionRef = dref('eq', equipId, 'inspections', rec.id);
                     if (!Number.isFinite(rec.data?.meterHours)) return f.setDoc(inspectionRef, clean({...rec, equipId}));
                     const meterRef = dref('hours', equipId);
                     return f.runTransaction(f.db, async tx => {
                         const meter = (await tx.get(meterRef)).data() || {};
                         const measuredAt = Date.parse(rec.date);
+                        const readingRef = dref('eq', equipId, 'readings', 'rd_' + rec.id);
+                        const historical = meter.meterInspectionId !== rec.id && Number(meter.meterRecordedAt) > measuredAt;
+                        const savedReading = rec.editedAt || historical ? (await tx.get(readingRef)).data() : null;
+                        const face = rec.data.meterHours;
+                        const eff = historical
+                            ? { face, effective: face + (savedReading ? Number(savedReading.effective) - Number(savedReading.value) || 0 : 0), rollover: !!savedReading?.rollover }
+                            : meterEffective(face, meter);
+                        if (eff.rollover && !historical && !confirmedRollover) throw new Error('Meter rollover requires confirmation');
                         tx.set(inspectionRef, clean({...rec, equipId}));
-                        const effEarly = meterEffective(rec.data.meterHours, meter);
-                        tx.set(dref('eq', equipId, 'readings', 'rd_' + rec.id), clean({ value: rec.data.meterHours, effective: effEarly.effective, at: measuredAt, byUser: rec.editedBy || rec.userName, byUserId: rec.userId || '', source: 'inspection', refId: rec.id, rollover: effEarly.rollover }));
-                        if (meter.meterInspectionId !== rec.id && (meter.meterRecordedAt || 0) > measuredAt) return;
+                        if (!historical || !savedReading || savedReading.value !== face) {
+                            tx.set(readingRef, clean({ value: face, effective: eff.effective, at: measuredAt, byUser: rec.editedBy || rec.userName,
+                                byUserId: rec.userId || '', source: 'inspection', refId: rec.id,
+                                rollover: eff.rollover || (savedReading?.value === face && !!savedReading.rollover) }));
+                        }
+                        if (historical) return;
                         const running = ['running', 'loading', 'unloading'].includes(rec.data.status);
-                        const eff = meterEffective(rec.data.meterHours, meter);
                         tx.set(meterRef, {hours: eff.effective, meterFace: eff.face, meterRolloverOffset: eff.offset, runtimeStartedAt: running ? measuredAt : 0,
                             meterRecordedAt: measuredAt, meterInspectionId: rec.id, by: rec.editedBy || rec.userName}, {merge:true});
                     });
@@ -3107,12 +3121,13 @@
                         const keys = [{key: 'work_' + encodeURIComponent(work.trim().toLowerCase()), label: work}];
                         if (rec.partId) keys.push({key: 'part_' + encodeURIComponent(rec.partId), label: rec.partName});
                         // قراءة العداد وقت العمل تُحوَّل لساعات تراكمية (مع معالجة دورة العداد) لتكون مرساة القطعة صحيحة، وتُسجَّل في سجل القراءات كمصدر 'cycle'.
-                        const eff = Number.isFinite(rec.hoursAtCycle) ? meterEffective(rec.hoursAtCycle, meter) : null;
+                        const eff = Number.isFinite(rec.hoursAtCycle) ? {
+                            effective: rec.hoursAtCycle + (Number(meter.meterRolloverOffset) || 0), rollover: false
+                        } : null;
                         const anchors = recordServiceAnchors(meter.serviceAnchors, keys, rec.id, rec.date, eff ? eff.effective : rec.hoursAtCycle);
                         tx.set(ref, clean({...rec, work, equipId}));
                         const meterPatch = {serviceAnchors: anchors};
                         if (eff) {
-                            meterPatch.meterFace = eff.face; meterPatch.meterRolloverOffset = eff.offset;
                             tx.set(dref('eq', equipId, 'readings', 'rd_' + rec.id), clean({ value: rec.hoursAtCycle, effective: eff.effective, at: Date.parse(rec.date) || Date.now(), byUser: rec.userName || '', byUserId: rec.userId || '', source: 'cycle', refId: rec.id, rollover: eff.rollover }));
                         }
                         tx.set(meterRef, meterPatch, {merge:true});
@@ -3200,11 +3215,32 @@
                         (s) => cb(s.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }))),
                         (e) => console.error('watch ' + kind + ' error:', e));
                 },
-                fetchAllByEquip: async (kind, equipIds) => {
+                latestInspection: async equipId => {
+                    const f = F();
+                    const snapshot = await f.getDocs(f.query(col('eq', equipId, 'inspections'), f.orderBy('date', 'desc'), f.limit(1)));
+                    const doc = snapshot.docs[0];
+                    if (!doc && snapshot.metadata.fromCache) throw new Error('No inspection available in the offline cache');
+                    return doc ? { ...doc.data(), id: doc.data().id || doc.id } : null;
+                },
+                inspectionPage: async (equipId, cursor, pageSize = 30) => {
+                    const f = F();
+                    const constraints = [f.orderBy('date', 'desc')];
+                    if (cursor) constraints.push(f.startAfter(cursor));
+                    constraints.push(f.limit(pageSize + 1));
+                    const snapshot = await f.getDocs(f.query(col('eq', equipId, 'inspections'), ...constraints));
+                    const docs = snapshot.docs.slice(0, pageSize);
+                    return {
+                        records: docs.map(doc => ({ ...doc.data(), id: doc.data().id || doc.id })),
+                        next: snapshot.size > pageSize ? docs[docs.length - 1] : null
+                    };
+                },
+                fetchAllByEquip: async (kind, equipIds, since) => {
                     const out = {}, ids = equipIds.slice();
                     for (let i = 0; i < ids.length; i += 8) {
                         await Promise.all(ids.slice(i, i + 8).map(async (id) => {
-                            const s = await F().getDocs(col('eq', id, kind));
+                            const f = F();
+                            const records = col('eq', id, kind);
+                            const s = await f.getDocs(since ? f.query(records, f.where('date', '>=', since)) : records);
                             if (!s.empty) out[id] = s.docs.map(d => d.data());
                         }));
                     }
@@ -3576,14 +3612,13 @@
         window.showMaintenanceDue = function() {
             const rows = [];
             appState.factories.forEach(f => f.departments.forEach(d => d.equipment.forEach(e => {
-                const pend = getPendingTasks(e.id), ms = equipmentMaintenanceStatus(e), hoursDue = ms.remaining <= 200;
-                if (pend.length || hoursDue) rows.push({ f, e, pend, hoursDue, ms });
+                const pend = getPendingTasks(e.id);
+                if (pend.length) rows.push({ f, e, pend });
             })));
             document.getElementById('list-panel-body').innerHTML = rows.length ? rows.map(r => `
                 <div class="p-3 border border-orange-200 bg-orange-50 rounded-xl">
                     <div class="flex justify-between items-center gap-2"><b class="text-sm text-orange-900">${escapeHTML(r.f.name)} - ${escapeHTML(r.e.name)}</b>
                     <button onclick="openDueEquip('${r.e.id}')" class="bg-white border border-orange-200 text-orange-700 px-2.5 py-1 rounded-lg text-[11px] font-bold">${_t('due_open_equip')}</button></div>
-                    ${r.hoursDue ? `<div class="text-[11px] text-red-700 font-bold mt-1"><i class="fas fa-oil-can"></i> ${_t('due_4000h')} (${r.e.hours} HR)</div>` : ''}
                     ${r.pend.map((t, i) => {
                         const pTag = t.priority === 'urgent' ? '<span class="bg-red-100 text-red-700 px-1.5 py-0.5 rounded text-[10px] font-extrabold">' + _t('prio_urgent') + '</span> ' : (t.priority === 'high' ? '<span class="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded text-[10px] font-extrabold">' + _t('prio_high') + '</span> ' : '');
                         const asgTxt = (Array.isArray(t.assignedTo) && t.assignedTo.length) ? `<span class="text-[10px] text-blue-700 block">${_t('pm_assigned')}: ${escapeHTML(t.assignedTo.join('، '))}</span>` : '';
@@ -4002,34 +4037,7 @@
         }
 
         
-    // Preload latest inspections for all equipment to keep AI informed of real-time readings
-    window.gmgPreloadAllInspections = async function() {
-        if (!window.GMG || !window.GMG.fetchAllByEquip || typeof allEquipIds !== 'function') return;
-        try {
-            const ids = allEquipIds();
-            const map = await GMG.fetchAllByEquip('inspections', ids);
-            if (map && typeof map === 'object') {
-                if (!appState.dailyInspections) appState.dailyInspections = {};
-                if (!appState.latestInspections) appState.latestInspections = {};
-                Object.keys(map).forEach(eqId => {
-                    const list = map[eqId] || [];
-                    if (list.length) {
-                        appState.dailyInspections[eqId] = list;
-                        const sorted = list.slice().sort((a,b) => String(b.date).localeCompare(String(a.date)));
-                        appState.latestInspections[eqId] = sorted[0];
-                    }
-                });
-                try {
-                    localStorage.setItem('gmg_latest_inspections', JSON.stringify(appState.latestInspections));
-                } catch (e) {}
-            }
-        } catch (e) {
-            console.warn('Preload inspections background err:', e);
-        }
-    };
-
     function initApp() {
-        setTimeout(window.gmgPreloadAllInspections, 1500);
             const skel = document.getElementById('skeleton-loader');
             if (skel) skel.classList.add('hidden-view');
             if (!appState.currentUser) { document.getElementById('loginOverlay').classList.remove('hidden'); return; }
@@ -4213,79 +4221,6 @@
             return anchors;
         }
 
-        function compressorServiceEntries(eq) {
-            if (eq.type !== 'compressor') return [];
-            const hours = eq.meterRecordedAt ? runtimeHours(eq) : null;
-            return Object.values(eq.serviceAnchors || {}).map(anchor => {
-                const target = anchor.hours + pmIntervalForType(eq.type);
-                return {...anchor, target, remaining: hours === null ? Infinity : Number((target - hours).toFixed(2))};
-            }).sort((a,b) => a.remaining - b.remaining);
-        }
-
-        // دورة تغيير قطعة الغيار: 4000 ساعة ثابتة من قراءة العداد وقت تغيير القطعة (لا تستخدم فترات PM حسب النوع).
-        const PART_CYCLE_HOURS = 4000;
-        // مرساة كل قطعة غيار تم تغييرها: {id, date, hours, label} مخزنة في serviceAnchors بمفتاح 'part_<id>'.
-        // التغيير القادم = ساعات التغيير + 4000؛ المتبقي = التغيير القادم − ساعات التشغيل الحالية.
-        function partChangeEntries(eq) {
-            const hours = eq.meterRecordedAt ? runtimeHours(eq) : null;
-            return Object.entries(eq.serviceAnchors || {})
-                .filter(([key]) => key.indexOf('part_') === 0)
-                .map(([, anchor]) => {
-                    const target = Number(anchor.hours) + PART_CYCLE_HOURS;
-                    return {...anchor, target, remaining: hours === null ? Infinity : Number((target - hours).toFixed(2))};
-                }).sort((a, b) => a.remaining - b.remaining);
-        }
-        function renderPartChangeSection(eq) {
-            const entries = partChangeEntries(eq);
-            if (!entries.length) return '';
-            const rows = entries.map(e => {
-                const rem = e.remaining;
-                const badge = !Number.isFinite(rem)
-                    ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">' + _t('hours_waiting_meter') + '</span>'
-                    : rem < 0
-                        ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800">' + _t('pm_overdue') + ' ' + (-rem).toFixed(1) + ' ' + _t('pm_hour_unit') + '</span>'
-                        : rem <= pmWarningHours
-                            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">' + _t('pm_remaining') + ' ' + rem.toFixed(1) + ' ' + _t('pm_hour_unit') + '</span>'
-                            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">' + _t('pm_remaining') + ' ' + rem.toFixed(1) + ' ' + _t('pm_hour_unit') + '</span>';
-                const dStr = e.date ? new Date(e.date).toLocaleDateString(currentLang === 'ar' ? 'ar-SA' : 'en-US', {month:'short', day:'numeric', year:'numeric'}) : '';
-                return '<div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">'
-                    + '<div class="min-w-0"><div class="font-bold text-sm text-slate-800">' + escapeHTML(e.label || '') + '</div>'
-                    + '<div class="text-[11px] text-slate-500">' + _t('part_changed_at') + ': ' + Number(e.hours).toFixed(1) + ' ' + _t('pm_hour_unit') + (dStr ? ' · ' + dStr : '') + ' · ' + _t('part_next_change') + ': ' + Number(e.target).toFixed(1) + ' ' + _t('pm_hour_unit') + '</div></div>'
-                    + badge + '</div>';
-            }).join('');
-            return '<div class="bg-violet-50/70 border border-violet-200 rounded-2xl p-3 mb-3"><h4 class="font-extrabold text-sm text-violet-900 mb-2 flex items-center gap-1.5"><i class="fas fa-gears text-violet-600"></i> ' + _t('part_next_title') + '</h4><div class="space-y-1.5">' + rows + '</div></div>';
-        }
-        function equipmentMaintenanceStatus(eq) {
-            if (eq.type !== 'compressor') return calculateMaintenanceStatus(runtimeHours(eq), eq.type);
-            const entry = compressorServiceEntries(eq)[0];
-            if (!entry) return {nextMaintenance:'—', remaining:Infinity, percentage:0,
-                statusClass:'text-slate-500', barClass:'bg-slate-400', statusText:_t('eq_no_service_anchor')};
-            if (!Number.isFinite(entry.remaining)) return {nextMaintenance:entry.target, remaining:Infinity, percentage:0,
-                statusClass:'text-slate-500', barClass:'bg-slate-400', statusText:_t('eq_no_meter_reading')};
-            const interval = pmIntervalForType(eq.type);
-            const status = calculateMaintenanceStatus(Math.min(interval, Math.max(1, interval - entry.remaining)), eq.type);
-            return {...status, nextMaintenance:entry.target, remaining:entry.remaining,
-                percentage:Math.max(0, Math.min(100, (interval - entry.remaining) / (interval / 100)))};
-        }
-
-        // فترات الصيانة الدورية حسب نوع المعدة (ساعات). القيم الحالية كلها 4000 ساعة (السلوك الحالي دون تغيير)؛
-        // عدّل قيمة أي نوع هنا لتختلف فترته عن باقي الأنواع دون تغيير أي كود آخر.
-        const PM_INTERVAL_HOURS = { compressor: 4000, pump: 4000, fan: 4000, heater: 4000, dryer: 4000, other: 4000 };
-        function pmIntervalForType(type) {
-            return Number(PM_INTERVAL_HOURS[type] || PM_INTERVAL_HOURS.other) || 4000;
-        }
-
-        function calculateMaintenanceStatus(hours, type) {
-            const numHours = parseFloat(hours) || 0;
-            const interval = pmIntervalForType(type), nextMaintenance = Math.ceil((numHours <= 0 ? 1 : numHours) / interval) * interval;
-            const remaining = Math.max(0, Math.round((nextMaintenance - numHours) * 10) / 10);
-            const percentage = Math.min(((numHours % interval) / interval) * 100, 100);
-            let statusClass = 'text-success', barClass = 'bg-success', statusText = currentLang==='ar'?'حالة جيدة':'Good Condition';
-            if (remaining <= 200) { statusClass = 'text-danger'; barClass = 'bg-danger animate-pulse'; statusText = currentLang==='ar'?'صيانة عاجلة':'Urgent PM'; } 
-            else if (remaining <= 500) { statusClass = 'text-accent'; barClass = 'bg-accent'; statusText = currentLang==='ar'?'اقتربت الصيانة':'PM Due Soon'; }
-            return { nextMaintenance, remaining, percentage, statusClass, barClass, statusText };
-        }
-
         function isFanEquipment(eq) {
             if (!eq) return false;
             const n = String(eq.name || '').toLowerCase();
@@ -4319,7 +4254,7 @@
             if (!dept) return;
             
             dept.equipment.forEach(eq => {
-                const mStatus = equipmentMaintenanceStatus(eq), icon = getIconForType(eq.type, eq);
+                const icon = getIconForType(eq.type, eq);
                 const hasAlert = appState.alerts.some(a => a.equipId === eq.id && a.status === 'open'); const pend = getPendingTasks(eq.id).length;
                 const hasManual = !!(eq.manualUrl && String(eq.manualUrl).trim() !== '');
                 const alertBadge = hasAlert ? `<div class="absolute top-0 right-0 bg-danger text-white text-[10px] px-2.5 py-1 rounded-bl-xl font-bold animate-pulse z-10 shadow-sm"><i class="fas fa-exclamation-triangle"></i> ${_t('eq_active_issue')}</div>` : '';
@@ -4341,13 +4276,10 @@
                             <i class="fas fa-qrcode text-amber-600"></i> <span>${_t('eq_qr_hub')}</span>
                         </button>
                     </div>
-                    <div class="bg-slate-50 p-2.5 rounded-xl mb-3 border border-slate-100 relative cursor-pointer group/edit hover:bg-blue-50 transition" onclick="openHoursManagement('${eq.id}', '${escapeHTML(eq.name).replace(/'/g, "\'")}', ${eq.hours})">
-                        <div class="absolute inset-0 bg-white/60 backdrop-blur-[1px] hidden group-hover/edit:flex items-center justify-center rounded-xl z-10 transition"><span class="text-xs font-bold text-primary bg-white px-2.5 py-1 rounded-lg shadow-sm border border-blue-100"><i class="fas fa-history"></i> ${_t('eq_manage_hours')}</span></div>
-                        <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-700 font-extrabold font-mono" dir="ltr" data-runtime-hours>${runtimeHours(eq).toFixed(2)} HR</span><span class="${mStatus.statusClass} font-bold">${mStatus.statusText}</span></div>
-                        <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden"><div class="${mStatus.barClass} h-1.5 rounded-full transition-all duration-700" style="width: ${mStatus.percentage}%"></div></div>
-                        <div class="flex justify-between text-[10px] text-slate-400 mt-1"><span>Next 4000h: ${mStatus.nextMaintenance}</span><span class="font-bold text-primary">${_t('eq_remaining')}: ${Number.isFinite(mStatus.remaining) ? mStatus.remaining.toFixed(1) + 'h' : '—'} <i class="fas fa-chevron-left"></i></span></div>
-                    </div>
-                    
+                    <button type="button" class="gmg-hours-summary mb-3">
+                        ${operatingHoursSummary(eq, true)}
+                    </button>
+
                     <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100">
                         <button type="button" onclick="openDailyInspection('${eq.id}')" class="flex flex-col items-center justify-center py-2 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 rounded-xl text-[11px] font-bold transition border border-slate-200">
                             <i class="fas fa-clipboard-check text-success mb-1 text-sm"></i> <span>${_t('eq_daily')}</span>
@@ -4363,7 +4295,11 @@
                             ${hasManual ? `<span class="w-2 h-2 rounded-full bg-emerald-500 absolute top-1 left-1" title="الكتالوج مربوط وجاهز"></span>` : ''}
                         </button>
                     </div>
-                `; grid.appendChild(card);
+                `;
+                card.querySelector('.gmg-hours-summary').addEventListener('click', () => openHoursManagement(eq.id, eq.name, eq.hours));
+                grid.appendChild(card);
+                refreshInspectionStatus(eq);
+
             });
         }
 
@@ -4379,7 +4315,12 @@
             if(target) target.classList.remove('hidden-view');
         }
         
-        window.closeModal = function() { 
+        let cancelPendingMeterConfirmation = null;
+        window.closeModal = function() {
+            if (cancelPendingMeterConfirmation) {
+                cancelPendingMeterConfirmation();
+                return;
+            } 
             if (typeof stopQrCamera === 'function') stopQrCamera();
             document.getElementById('actionModal').classList.add('hidden'); window._fromList = false; window._dueList = false;
         }
@@ -4454,8 +4395,6 @@
                 </div>
                 <button type="button" onclick="openPmReport()" class="mb-3 rounded-xl bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800"><i class="fas fa-file-pdf"></i> تقرير PDF لبنود اليوم</button>`;
 
-            // مواعيد تغيير قطع الغيار (4000 ساعة من قراءة العداد وقت التغيير) — فوق قوائم البنود في كل تبويب
-            htmlOut += renderPartChangeSection(eq);
 
             if (activeTab === 'open') {
                 if (openCount === 0) {
@@ -4822,8 +4761,11 @@
             document.getElementById('uh-equipId').value = equipId;
             document.getElementById('uh-equipName').innerText = name;
             const eq = getEquipmentDetails(equipId)?.equipment;
-            document.getElementById('uh-currentHours').value = eq ? runtimeHours(eq).toFixed(2) : hours;
-            document.getElementById('gmg-runtime-controls').hidden = eq?.type !== 'compressor';
+            const input = document.getElementById('uh-currentHours');
+            input.value = '';
+            input.placeholder = String(eq?.meterFace ?? eq?.hours ?? hours ?? '');
+            document.getElementById('uh-hours-summary').innerHTML = eq ? operatingHoursSummary(eq) : '—';
+            if (eq) refreshInspectionStatus(eq);
             updateRuntimeDisplays();
             resetCycleForm();
             GMG.watchEquip('cycles', equipId, (list) => { appState.maintenanceCycles[equipId] = list; if (!document.getElementById('view-hours-management').classList.contains('hidden-view') && document.getElementById('uh-equipId').value === equipId) renderMaintenanceCyclesHistory(equipId); });
@@ -5001,10 +4943,19 @@
         // تأكيد عبر نافذة التأكيد الخاصة بالتطبيق، يعيد Promise (true عند التأكيد، false عند الإلغاء)
         function confirmMeterDialog(msg) {
             return new Promise((resolve) => {
-                const noBtn = document.getElementById('confirm-dialog-no');
-                const prevNo = noBtn ? noBtn.onclick : null;
-                openConfirmModal(msg, () => { if (noBtn) noBtn.onclick = prevNo; resolve(true); });
-                if (noBtn) noBtn.onclick = function() { noBtn.onclick = prevNo; closeModal(); resolve(false); };
+                const yesBtn = document.getElementById('confirm-dialog-yes');
+                const title = document.getElementById('modalTitle').textContent;
+                const view = ['form-daily-inspection', 'view-hours-management', 'form-pm'].find(id =>
+                    !document.getElementById(id).classList.contains('hidden-view'));
+                const finish = confirmed => {
+                    cancelPendingMeterConfirmation = null;
+                    if (view) openModal(view, title);
+                    else closeModal();
+                    resolve(confirmed);
+                };
+                openConfirmModal(msg);
+                cancelPendingMeterConfirmation = () => finish(false);
+                yesBtn.onclick = () => finish(true);
             });
         }
 
@@ -5021,13 +4972,18 @@
             const offset = Number(eq.meterRolloverOffset) || 0;
             if (!prevAt) return { ok: true };
             const eff = meterEffective(newHours, { meterFace: prevFace, meterRolloverOffset: offset, hours: Number(eq.hours) || 0 });
+            const elapsed = Math.max(0, (Date.now() - prevAt) / 3600000);
+            const advance = eff.effective - (prevFace + offset);
+            if (eff.rollover && (prevFace >= METER_ROLLOVER || newHours >= METER_ROLLOVER || advance > elapsed + 2)) {
+                return { ok: false, reason: currentLang === 'ar'
+                    ? 'القراءة أقل من السابقة والفرق أكبر من وقت التشغيل الممكن. راجع العداد أو استخدم تصحيح القراءة.'
+                    : 'The lower reading is inconsistent with a meter rollover. Check the meter or use Correct Reading.' };
+            }
             if (eff.rollover) {
                 const ok = await confirmMeterDialog('القراءة الجديدة (' + newHours + ') أقل من القراءة السابقة (' + prevFace + '). هل دار العداد دورة كاملة (Rollover) وعاد من الصفر؟ سيتم احتساب الساعات التراكمية على أساس دورة ' + METER_ROLLOVER + ' ساعة.');
                 if (!ok) return { ok: false, reason: 'القراءة الجديدة أقل من السابقة — راجع القراءة، أو صحّح القراءة السابقة من إدارة الساعات.' };
                 return { ok: true, rollover: true };
             }
-            const elapsed = Math.max(0, (Date.now() - prevAt) / 3600000);
-            const advance = eff.effective - (prevFace + offset);
             if (advance > elapsed + 2) {
                 const ok = await confirmMeterDialog('القراءة الجديدة أعلى من المتوقع: زيادة ' + advance.toFixed(1) + ' ساعة منذ آخر قراءة قبل ' + elapsed.toFixed(1) + ' ساعة، والعداد لا يمكن أن يتقدم أسرع من الزمن الحقيقي. هل أنت متأكد من القراءة؟');
                 if (!ok) return { ok: false, reason: 'تم إلغاء حفظ القراءة.' };
@@ -5037,6 +4993,99 @@
                 showToast('تنبيه: قراءة العداد (' + newHours + ') بعيدة عن التقدير الحالي (' + est.toFixed(1) + ' ساعة) — تأكد من القراءة قبل الحفظ.', 'info');
             }
             return { ok: true };
+        }
+
+        const latestOperatingInspections = new Map();
+        const operatingStatusLabels = {
+            running: ['يعمل', 'Running'], loading: ['تحميل', 'Loading'],
+            unloading: ['تفريغ', 'Unloading'], standby: ['استعداد', 'Standby'],
+            off: ['متوقف', 'Off']
+        };
+
+        function operatingHoursValue(eq) {
+            if (!eq.meterRecordedAt && !Number(eq.hours)) return '<span class="gmg-hours-unit">' + _t('eq_no_meter_reading') + '</span>';
+            const hours = Number(eq.hours) || 0;
+            const display = hours.toLocaleString(currentLang === 'ar' ? 'ar-SA-u-nu-latn' : 'en', { maximumFractionDigits: 2 });
+            return '<b class="gmg-hours-number" dir="ltr">' + display + '</b> <span class="gmg-hours-unit">' + (currentLang === 'ar' ? 'ساعة' : 'h') + '</span>';
+        }
+
+        function operatingHoursSummary(eq, clickable = false) {
+            return `<span class="flex items-center justify-between gap-2">
+                <span><span class="gmg-hours-label block"><i class="fas fa-clock" aria-hidden="true"></i> ${currentLang === 'ar' ? 'ساعات التشغيل المسجّلة' : 'Recorded operating hours'}</span>
+                <span class="gmg-hours-value block">${operatingHoursValue(eq)}</span></span>
+                ${clickable ? '<i class="fas fa-clock-rotate-left text-blue-600 text-xs" aria-hidden="true"></i>' : ''}
+            </span>
+            ${eq.type === 'compressor' ? `<span class="gmg-inspection-status" data-operating-status="${escapeHTML(eq.id)}">${inspectionStatusMarkup(latestOperatingInspections.get(eq.id))}</span>` : ''}`;
+        }
+
+        function inspectionStatusMarkup(entry) {
+            const ar = currentLang === 'ar';
+            const record = entry?.record;
+            if (!record) {
+                if (entry?.error) return ar ? 'تعذّر تحميل آخر فحص' : 'Could not load the last inspection';
+                if (entry?.checkedAt) return ar ? 'لا يوجد فحص مسجّل' : 'No inspection recorded';
+                return ar ? 'جاري تحميل آخر فحص…' : 'Loading last inspection…';
+            }
+            const status = record.data?.status;
+            const label = Object.hasOwn(operatingStatusLabels, status) ? operatingStatusLabels[status][ar ? 0 : 1] : '';
+            const date = new Date(record.date);
+            const time = Number.isFinite(date.getTime())
+                ? '<time datetime="' + date.toISOString() + '">' + new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-GB', {
+                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Riyadh'
+                }).format(date) + '</time>' : '';
+            return '<span>' + (ar ? 'آخر فحص' : 'Last inspection') + '</span>' +
+                (label ? '<span class="gmg-inspection-chip" data-status="' + status + '">' + label + '</span>'
+                    : '<span>' + (ar ? 'الحالة غير مسجّلة' : 'Status unrecorded') + '</span>') + time;
+        }
+
+        function drawInspectionStatus(equipId) {
+            let markup;
+            document.querySelectorAll('[data-operating-status]').forEach(node => {
+                if (node.dataset.operatingStatus === equipId) {
+                    markup ??= inspectionStatusMarkup(latestOperatingInspections.get(equipId));
+                    node.innerHTML = markup;
+                }
+            });
+        }
+
+        async function refreshInspectionStatus(eq) {
+            if (eq.type !== 'compressor' || !window.fb) return;
+            let entry = latestOperatingInspections.get(eq.id);
+            if (!entry) {
+                entry = { record: null, checkedAt: 0 };
+                latestOperatingInspections.set(eq.id, entry);
+            }
+            if (entry.pending || (Date.now() - entry.checkedAt < 45000 && entry.meterInspectionId === eq.meterInspectionId)) return;
+            entry.pending = true;
+            entry.meterInspectionId = eq.meterInspectionId;
+            const localRevision = entry.localRevision;
+            try {
+                const record = await GMG.latestInspection(eq.id);
+                if (entry.localRevision === localRevision || record?.date > entry.record?.date) entry.record = record;
+                entry.error = false;
+            } catch {
+                entry.error = true;
+            } finally {
+                entry.pending = false;
+                entry.checkedAt = Date.now();
+                drawInspectionStatus(eq.id);
+            }
+        }
+
+        function rememberOperatingInspection(eq, record) {
+            if (eq?.type !== 'compressor') return;
+            const entry = latestOperatingInspections.get(eq.id) || { record: null, checkedAt: 0 };
+            if ((!entry.record && eq.meterInspectionId && eq.meterInspectionId !== record.id && record.editedAt) ||
+                (entry.record && entry.record.date > record.date)) return;
+            entry.record = record;
+            entry.localRevision = (entry.localRevision || 0) + 1;
+            latestOperatingInspections.set(eq.id, entry);
+            drawInspectionStatus(eq.id);
+        }
+
+        function recordedOperatingHours(eq) {
+            if (!eq.meterRecordedAt && !Number(eq.hours)) return _t('eq_no_meter_reading');
+            return (Number(eq.hours) || 0).toFixed(2) + ' h';
         }
 
         function runtimeHours(eq) {
@@ -5076,27 +5125,20 @@
         }
 
         function updateRuntimeDisplays() {
-            document.querySelectorAll('#equipmentGrid [data-runtime-hours]').forEach(node => {
-                const eq = getEquipmentDetails(node.closest('[data-eqid]').dataset.eqid)?.equipment;
-                if (eq) node.textContent = runtimeHours(eq).toFixed(2) + ' HR';
-            });
             const eq = getEquipmentDetails(document.getElementById('uh-equipId').value)?.equipment;
-            if (appState.currentUser) renderPmPriorities();
-            checkRuntimeAlerts();
-            if (eq && !document.getElementById('view-hours-management').classList.contains('hidden-view')) {
-                document.getElementById('uh-service-schedule').replaceChildren(...compressorServiceEntries(eq).map(entry => {
-                    const row = document.createElement('div');
-                    row.textContent = entry.label + ' · ' + _t('hours_last_work_at') + ' ' + entry.hours + ' h · ' + _t('hours_due_at') + ' ' + entry.target +
-                        ' h · ' + (Number.isFinite(entry.remaining)
-                            ? (entry.remaining < 0 ? _t('pm_overdue') + ' ' + (-entry.remaining).toFixed(1) : _t('pm_remaining') + ' ' + entry.remaining.toFixed(1)) + ' h'
-                            : _t('hours_waiting_meter'));
-                    return row;
-                }));
+            if (eq && !document.getElementById('actionModal').classList.contains('hidden') &&
+                !document.getElementById('view-hours-management').classList.contains('hidden-view')) {
+                const reading = document.querySelector('#uh-hours-summary .gmg-hours-value');
+                if (reading) {
+                    const value = operatingHoursValue(eq);
+                    if (reading.innerHTML !== value) reading.innerHTML = value;
+                }
+                document.getElementById('gmg-runtime-controls').hidden = !(eq.meterRecordedAt && eq.runtimeStartedAt);
+                document.getElementById('gmg-runtime-live').textContent = runtimeHours(eq).toFixed(2) + ' h · ' + _t('hours_running_est');
             }
-            if (eq) document.getElementById('gmg-runtime-live').textContent =
-                runtimeHours(eq).toFixed(2) + ' h · ' + (!eq.meterRecordedAt ? _t('hours_no_meter') : eq.runtimeStartedAt ? _t('hours_running_est') : _t('hours_stopped'));
         }
         setInterval(updateRuntimeDisplays, 15000);
+        setInterval(checkRuntimeAlerts, 60000);
 
         window.saveCompressorRuntime = async function(operation, button) {
             const user = appState.currentUser;
@@ -5261,22 +5303,57 @@
             w.document.close();
         };
 
+        let inspectionHistory = null;
+
+        window.loadInspectionHistory = async function() {
+            const history = inspectionHistory;
+            if (!history || history.loading || (history.loaded && !history.next)) return;
+            const button = document.getElementById('ih-more');
+            history.loading = true;
+            button.disabled = true;
+            button.classList.remove('hidden');
+            button.textContent = currentLang === 'ar' ? 'جاري تحميل السجل…' : 'Loading history…';
+            try {
+                const page = await GMG.inspectionPage(history.id, history.next);
+                if (inspectionHistory !== history) return;
+                const records = new Map(history.records.map(record => [record.id, record]));
+                page.records.forEach(record => records.set(record.id, record));
+                history.records = [...records.values()];
+                history.next = page.next;
+                history.loaded = true;
+                const cached = new Map((appState.dailyInspections[history.id] || []).map(record => [record.id, record]));
+                history.records.forEach(record => cached.set(record.id, record));
+                appState.dailyInspections[history.id] = [...cached.values()];
+                renderInspectionTable(history.id);
+                button.classList.toggle('hidden', !history.next);
+                button.textContent = currentLang === 'ar' ? 'عرض فحوصات أقدم' : 'Show older inspections';
+            } catch (error) {
+                if (inspectionHistory !== history) return;
+                button.textContent = currentLang === 'ar' ? 'تعذر تحميل السجل. أعد المحاولة' : 'Could not load history. Retry';
+            } finally {
+                history.loading = false;
+                if (inspectionHistory === history) button.disabled = false;
+            }
+        };
+
         window.openDailyInspection = function(id, directNewForm = false) {
             const details = getEquipmentDetails(id);
             if (!details) return;
             const eq = details.equipment; 
             document.getElementById('di-equipId').value = id;
             document.getElementById('ih-equipName').innerText = eq.name;
-            GMG.watchEquip('inspections', id, (list) => { appState.dailyInspections[id] = list; if (!document.getElementById('view-inspection-history').classList.contains('hidden-view') && document.getElementById('di-equipId').value === id) renderInspectionTable(id); });
-            renderInspectionTable(id);
+            inspectionHistory = { id, records: [], next: null, loaded: false, loading: false };
+            document.getElementById('ih-table-body').replaceChildren();
+            document.getElementById('ih-more').classList.add('hidden');
             openModal('view-inspection-history', _t('insp_history_title') + ': ' + eq.name);
             if (directNewForm) showAddInspectionForm();
+            else loadInspectionHistory();
         };
 
         window.renderInspectionTable = function(equipId) {
             const tbody = document.getElementById('ih-table-body');
             tbody.innerHTML = '';
-            const history = appState.dailyInspections[equipId] || [];
+            const history = inspectionHistory?.id === equipId ? inspectionHistory.records : [];
 
             if (history.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-500 text-sm">${_t('no_inspections')}</td></tr>`;
@@ -5285,6 +5362,7 @@
 
             const sortedHistory = [...history].sort((a, b) => new Date(b.date) - new Date(a.date));
 
+            const rows = [];
             sortedHistory.forEach(record => {
                 const dateStr = new Date(record.date).toLocaleString(currentLang==='ar'?'ar-SA':'en-US', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
                 const statusBadge = record.data.status ? `<span class="bg-blue-100 text-primary px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap">${escapeHTML(_t('status_'+record.data.status) || record.data.status)}</span>` : '-';
@@ -5301,7 +5379,7 @@
                 if(record.notes) detailsHtml += `<div class="w-full text-[10px] text-slate-600 mt-1 bg-slate-50 p-1 rounded border border-slate-200"><i class="fas fa-comment-alt text-secondary"></i> ${escapeHTML(record.notes)}</div>`;
                 if(record.editedBy) detailsHtml += `<div class="w-full text-[9px] text-slate-400">(${_t('edited_by')}: ${escapeHTML(record.editedBy)})</div>`;
 
-                tbody.innerHTML += `
+                rows.push(`
                     <tr class="hover:bg-slate-50 transition">
                         <td class="p-2.5 border-b border-slate-100 text-[10px] text-slate-600 whitespace-nowrap" dir="ltr">${dateStr}</td>
                         <td class="p-2.5 border-b border-slate-100 font-bold text-slate-800 whitespace-nowrap">${escapeHTML(record.userName)}</td>
@@ -5315,8 +5393,9 @@
                             </div>
                         </td>
                     </tr>
-                `;
+                `);
             });
+            tbody.innerHTML = rows.join('');
         };
 
         window.showAddInspectionForm = function() {
@@ -5336,7 +5415,7 @@
         };
 
         window.editInspectionRecord = function(equipId, recordId) {
-            const history = appState.dailyInspections[equipId] || [];
+            const history = inspectionHistory?.id === equipId ? inspectionHistory.records : [];
             const rec = history.find(r => r.id === recordId);
             if (!rec) return;
             const eq = getEquipmentDetails(equipId).equipment;
@@ -5372,6 +5451,8 @@
         window.backToInspectionHistory = function() {
             document.getElementById('form-daily-inspection').classList.add('hidden-view');
             document.getElementById('view-inspection-history').classList.remove('hidden-view');
+            if (inspectionHistory?.loaded) renderInspectionTable(inspectionHistory.id);
+            else loadInspectionHistory();
         };
 
         window.checkDiThresholds = function() {
@@ -5448,6 +5529,9 @@
                     </div>`;
             } else if (eq.type === 'compressor') {
                 html += '<label class="block mb-3 text-sm font-bold">' + _t('di_meter_label') +
+                    (eq.meterRecordedAt ? '<span class="block text-xs font-normal text-slate-600">' +
+                    (currentLang === 'ar' ? 'آخر قراءة على العداد' : 'Last meter reading') + ' · ' +
+                    escapeHTML(String(eq.meterFace ?? eq.hours)) + ' h</span>' : '') +
                     '<input id="di-meter-hours" type="number" required min="0" step="any" class="block w-full rounded-lg border p-2" placeholder="من شاشة الكمبروسر"></label>';
                 if (eq.isLpgComp) {
                     html += `
@@ -5526,6 +5610,7 @@
             if (button.disabled || !appState.currentUser || appState.currentUser.role === 'viewer') return;
             const id = document.getElementById('di-equipId').value; 
             const editRecordId = document.getElementById('di-editRecordId')?.value || '';
+            const history = inspectionHistory;
             const details = getEquipmentDetails(id);
             
             const recordData = {
@@ -5544,90 +5629,96 @@
                 if (!Number.isFinite(meter.valueAsNumber) || meter.valueAsNumber < 0) return;
                 recordData.meterHours = meter.valueAsNumber;
             }
-            if (recordData.meterHours !== undefined) {
-                const chk = await checkMeterReading(id, recordData.meterHours);
-                if (!chk.ok) { showToast(chk.reason || 'قراءة العداد غير صالحة.', 'danger'); return; }
-            }
-            const saveInspectionRecord = async record => {
-                button.disabled = true;
-                try {
-                    await GMG.addInspection(id, record);
-                    return true;
-                } catch {
-                    showToast('تعذر حفظ الفحص وقراءة العداد.', 'danger');
-                    return false;
-                } finally {
-                    button.disabled = false;
+            button.disabled = true;
+            try {
+                const original = editRecordId ? history?.records.find(record => record.id === editRecordId) : null;
+                if (editRecordId && !original) {
+                    showToast(currentLang === 'ar' ? 'تعذر العثور على الفحص للتعديل.' : 'Could not find the inspection to edit.', 'danger');
+                    return;
                 }
-            };
+                let confirmedRollover = false;
+                const historical = original && details?.equipment.meterRecordedAt > Date.parse(original.date);
+                if (!historical && recordData.meterHours !== undefined && recordData.meterHours !== original?.data.meterHours) {
+                    const chk = await checkMeterReading(id, recordData.meterHours);
+                    if (!chk.ok) { showToast(chk.reason || 'قراءة العداد غير صالحة.', 'danger'); return; }
+                    confirmedRollover = chk.rollover === true;
+                }
+                const saveInspectionRecord = async record => {
+                    try {
+                        await GMG.addInspection(id, record, confirmedRollover);
+                        rememberOperatingInspection(details?.equipment, record);
+                        return true;
+                    } catch {
+                        showToast(currentLang === 'ar' ? 'تعذر حفظ الفحص. أعد المحاولة.' : 'Could not save inspection. Retry.', 'danger');
+                        return false;
+                    }
+                };
 
-            if(!appState.dailyInspections) appState.dailyInspections = {};
-            if(!appState.dailyInspections[id]) appState.dailyInspections[id] = [];
+                if(!appState.dailyInspections) appState.dailyInspections = {};
+                if(!appState.dailyInspections[id]) appState.dailyInspections[id] = [];
 
-            if (editRecordId) {
-                const idx = appState.dailyInspections[id].findIndex(r => r.id === editRecordId);
-                if (idx !== -1) {
+                if (original) {
                     const updatedRecord = {
-                        ...appState.dailyInspections[id][idx],
+                        ...original,
                         data: recordData,
                         notes: document.getElementById('di-notes').value || "",
                         editedBy: appState.currentUser.name || "",
                         editedAt: new Date().toISOString()
                     };
-                    if (meter && !await saveInspectionRecord(updatedRecord)) return;
+                    if (!await saveInspectionRecord(updatedRecord)) return;
+                    if (history?.id === id) history.records = history.records.map(entry => entry.id === editRecordId ? updatedRecord : entry);
                     appState.dailyInspections[id] = appState.dailyInspections[id].map(entry => entry.id === editRecordId ? updatedRecord : entry);
-                    if (!meter) cloudWrite(GMG.addInspection(id, updatedRecord));
                     if (details) logEvent('daily_insp', `${details.equipment.name} (${details.factory.name}) - تعديل فحص يومي`, id);
-                    renderInspectionTable(id);
-                    backToInspectionHistory();
+                    if (inspectionHistory === history) backToInspectionHistory();
                     saveState();
                     showToast('تم حفظ التعديلات على الفحص اليومي بنجاح', 'success');
                     return;
                 }
-            }
 
-            const record = {
-                id: 'insp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                date: new Date().toISOString(),
-                userId: appState.currentUser.id || "",
-                userName: appState.currentUser.name || "",
-                data: recordData,
-                notes: document.getElementById('di-notes').value || ""
-            };
-
-            if (meter && !await saveInspectionRecord(record)) return;
-            if (!appState.dailyInspections[id].some(entry => entry.id === record.id)) appState.dailyInspections[id].push(record);
-            if (!appState.latestInspections) appState.latestInspections = {};
-            appState.latestInspections[id] = record;
-            try { localStorage.setItem('gmg_latest_inspections', JSON.stringify(appState.latestInspections)); } catch (e) {}
-            if (!meter) cloudWrite(GMG.addInspection(id, record));
-
-            if(details) logEvent('daily_insp', `${details.equipment.name} (${details.factory.name})`, id);
-
-            // إذا اختار الفني تحويل القراءة الحرجة إلى بلاغ عطل تلقائياً
-            const autoIssue = document.getElementById('di-auto-issue')?.checked;
-            if (autoIssue && details) {
-                const warnMsg = document.getElementById('di-threshold-text')?.textContent || 'ملاحظة غير طبيعية أثناء الفحص اليومي';
-                const notesTxt = document.getElementById('di-notes').value || '';
-                const alertObj = {
-                    id: 'alert_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                    equipId: id, equipName: details.equipment.name,
-                    factoryId: details.factory.id, factoryName: details.factory.name,
-                    description: `[فحص يومي] ${warnMsg}${notesTxt ? ' - ' + notesTxt : ''}`,
-                    image: "", status: 'open', workflowStatus: 'open',
-                    participants: [],
-                    user: appState.currentUser.name,
-                    date: new Date().toISOString()
+                const record = {
+                    id: 'insp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    date: new Date().toISOString(),
+                    userId: appState.currentUser.id || "",
+                    userName: appState.currentUser.name || "",
+                    data: recordData,
+                    notes: document.getElementById('di-notes').value || ""
                 };
-                appState.alerts.unshift(alertObj);
-                cloudWrite(GMG.addAlert(alertObj));
-                logEvent('issue', `${details.equipment.name} (${details.factory.name}) - بلاغ تلقائي من الفحص اليومي`, id, alertObj.id);
-            }
+
+                if (!await saveInspectionRecord(record)) return;
+                if (history?.id === id && !history.records.some(entry => entry.id === record.id)) history.records.unshift(record);
+                if (!appState.dailyInspections[id].some(entry => entry.id === record.id)) appState.dailyInspections[id].push(record);
+                if (!appState.latestInspections) appState.latestInspections = {};
+                appState.latestInspections[id] = record;
+                try { localStorage.setItem('gmg_latest_inspections', JSON.stringify(appState.latestInspections)); } catch (e) {}
+
+                if(details) logEvent('daily_insp', `${details.equipment.name} (${details.factory.name})`, id);
+
+                // إذا اختار الفني تحويل القراءة الحرجة إلى بلاغ عطل تلقائياً
+                const autoIssue = document.getElementById('di-auto-issue')?.checked;
+                if (autoIssue && details) {
+                    const warnMsg = document.getElementById('di-threshold-text')?.textContent || 'ملاحظة غير طبيعية أثناء الفحص اليومي';
+                    const notesTxt = document.getElementById('di-notes').value || '';
+                    const alertObj = {
+                        id: 'alert_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        equipId: id, equipName: details.equipment.name,
+                        factoryId: details.factory.id, factoryName: details.factory.name,
+                        description: `[فحص يومي] ${warnMsg}${notesTxt ? ' - ' + notesTxt : ''}`,
+                        image: "", status: 'open', workflowStatus: 'open',
+                        participants: [],
+                        user: appState.currentUser.name,
+                        date: new Date().toISOString()
+                    };
+                    appState.alerts.unshift(alertObj);
+                    cloudWrite(GMG.addAlert(alertObj));
+                    logEvent('issue', `${details.equipment.name} (${details.factory.name}) - بلاغ تلقائي من الفحص اليومي`, id, alertObj.id);
+                }
             
-            renderInspectionTable(id);
-            backToInspectionHistory();
-            saveState(); 
-            showToast(currentLang==='ar'?'تم حفظ الفحص اليومي بنجاح':'Inspection saved successfully', 'success');
+                if (inspectionHistory === history) backToInspectionHistory();
+                saveState(); 
+                showToast(currentLang==='ar'?'تم حفظ الفحص اليومي بنجاح':'Inspection saved successfully', 'success');
+            } finally {
+                button.disabled = false;
+            }
         });
 
         const riImageElem = document.getElementById('ri-image');
@@ -6926,7 +7017,6 @@
             }
             const eq = details.equipment;
             const meta = FACTORY_META[details.factory.id] || { badgeAr: details.factory.name, icon: 'fa-industry' };
-            const mStatus = equipmentMaintenanceStatus(eq);
             const pendTasks = getPendingTasks(equipId);
             const openAlert = (appState.alerts || []).find(a => a.equipId === equipId && a.status === 'open');
             const hasManual = !!(eq.manualUrl && String(eq.manualUrl).trim() !== '');
@@ -6948,19 +7038,7 @@
                                 <h3 class="text-lg font-extrabold text-white mt-0.5">${escapeHTML(eq.name)}</h3>
                             </div>
                         </div>
-                        <div class="bg-white/10 rounded-xl p-2.5 border border-white/15 text-left min-w-[140px]">
-                            <div class="flex justify-between items-center text-xs">
-                                <span class="text-slate-300">${_t('qrhub_hours_label')}:</span>
-                                <b class="font-mono text-amber-300" dir="ltr">${eq.hours} HR</b>
-                            </div>
-                            <div class="w-full bg-white/20 h-1.5 rounded-full overflow-hidden my-1.5">
-                                <div class="${mStatus.barClass} h-full" style="width:${mStatus.percentage}%"></div>
-                            </div>
-                            <div class="text-[10px] text-slate-300 flex justify-between">
-                                <span>${_t('qrhub_next4000')}: ${mStatus.nextMaintenance}</span>
-                                <span>${_t('eq_remaining')}: ${Number.isFinite(mStatus.remaining) ? mStatus.remaining.toFixed(1) + 'h' : '—'}</span>
-                            </div>
-                        </div>
+                        <div class="gmg-hours-summary sm:w-auto sm:min-w-[220px]">${operatingHoursSummary(eq)}</div>
                     </div>
                 `;
             }
@@ -7019,6 +7097,7 @@
             }
 
             openModal('view-qr-hub', _t('qrhub_modal_title') + ': ' + eq.name);
+            refreshInspectionStatus(eq);
         };
 
         window.qrHubAction = function(action) {
@@ -7479,29 +7558,6 @@
             saveState();
         };
 
-        let pmWarningHours = 400;
-        const validPmWarning = value => Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) < 4000;
-
-        window.savePmWarningThreshold = async function(event) {
-            event.preventDefault();
-            if (appState.currentUser?.role !== 'admin') return;
-            const input = document.getElementById('pmWarningThreshold');
-            const hours = input.valueAsNumber;
-            if (!validPmWarning(hours)) return;
-            const button = event.submitter;
-            if (button) button.disabled = true;
-            try {
-                await GMG.savePmWarning(hours);
-                pmWarningHours = hours;
-                renderPmPriorities();
-                showToast('تم حفظ حد التنبيه لكل المستخدمين.', 'success');
-            } catch {
-                showToast('تعذر حفظ حد التنبيه. حاول مرة أخرى.', 'danger');
-            } finally {
-                if (button) button.disabled = false;
-            }
-        };
-
         // تنبيه استباقي للمخزون المنخفض: لافتة دائمة في لوحة التحكم + تنبيه فوري (مرة لكل صنف في الجلسة)
         const lowStockToasted = new Set();
         function checkLowStockAlert() {
@@ -7524,57 +7580,6 @@
             }
         }
 
-        // إشعار دفع عند اقتراب ضاغط من دورة 4000h: مرة واحدة لكل (معدة + موعد مستهدف)، محفوظ في localStorage
-        let pmDueNotifiedKeys = null;
-        function loadPmDueNotified() {
-            if (pmDueNotifiedKeys) return pmDueNotifiedKeys;
-            try { pmDueNotifiedKeys = new Set(JSON.parse(localStorage.getItem('gmg_pmDue_notified') || '[]')); }
-            catch (e) { pmDueNotifiedKeys = new Set(); }
-            return pmDueNotifiedKeys;
-        }
-        function markPmDueNotified(key) {
-            const s = loadPmDueNotified();
-            s.add(key);
-            try { localStorage.setItem('gmg_pmDue_notified', JSON.stringify([...s].slice(-200))); } catch (e) {}
-        }
-
-        function renderPmPriorities() {
-            const banner = document.getElementById('predictiveAlertBanner');
-            const list = document.getElementById('predictiveAlertList');
-            const rows = [];
-            for (const factory of appState.factories) {
-                for (const department of factory.departments) {
-                    for (const equipment of department.equipment) {
-                        // الضواغط: كل المرساة (أعمال + قطع غيار) عبر compressorServiceEntries؛ باقي المعدات: مرساة قطع الغيار فقط.
-                        const entries = equipment.type === 'compressor' ? compressorServiceEntries(equipment) : partChangeEntries(equipment);
-                        for (const entry of entries) {
-                            if (entry.remaining <= pmWarningHours) rows.push({factory, equipment, ...entry});
-                        }
-                    }
-                }
-            }
-            rows.sort((a,b) => a.remaining - b.remaining);
-            // إشعار دفع (FCM) عند دخول ضاغط جديد لمنطقة التنبيه — مرة واحدة لكل موعد مستهدف
-            if (appState.currentUser && appState.currentUser.role !== 'viewer' && typeof sendGmgNotification === 'function') {
-                const notified = loadPmDueNotified();
-                rows.forEach(({factory, equipment, remaining, target, label}) => {
-                    const key = equipment.id + '|' + target;
-                    if (notified.has(key)) return;
-                    markPmDueNotified(key);
-                    const status = remaining < 0 ? 'متأخرة ' + (-remaining).toFixed(1) + ' ساعة' : remaining === 0 ? 'الصيانة مستحقة الآن' : 'متبقي ' + remaining.toFixed(1) + ' ساعة';
-                    sendGmgNotification({ actionKey: 'pm_due_warning', title: '⚠️ اقتراب موعد صيانة 4000h', details: equipment.name + ' — ' + factory.name + ' · ' + label + ' · ' + status + ' (الموعد عند ' + target + ' ساعة)', telegram: false, push: true });
-                });
-            }
-            list.replaceChildren(...rows.map(({factory, equipment, remaining, target, label}) => {
-                const item = document.createElement('li');
-                const status = remaining < 0 ? _t('pm_overdue') + ' ' + (-remaining).toFixed(1) + ' ' + _t('pm_hour_unit') : remaining === 0 ? _t('pm_due_now') : _t('pm_remaining') + ' ' + remaining.toFixed(1) + ' ' + _t('pm_hour_unit');
-                item.textContent = equipment.name + ' — ' + factory.name + ' · ' + label + ' · ' + status + ' (' + _t('pm_due_at') + ' ' + target + ' ' + _t('pm_hour_unit') + ')';
-                return item;
-            }));
-            document.getElementById('predictiveAlertText').textContent = _t('pm_alert_threshold') + ': ' + pmWarningHours + ' ' + _t('pm_hour_unit') + '.';
-            banner.classList.toggle('hidden', rows.length === 0);
-        }
-
         function updateBadgesAndDashboard() {
             const openAlerts = appState.alerts.filter(a => a.status === 'open'), badge = document.getElementById('alertsBadge');
             if(openAlerts.length > 0) { badge.innerText = openAlerts.length; badge.classList.remove('hidden'); } else badge.classList.add('hidden');
@@ -7582,13 +7587,11 @@
             
             let dueCount = 0;
             appState.factories.forEach(f => f.departments.forEach(d => d.equipment.forEach(e => {
-                const mStatus = equipmentMaintenanceStatus(e);
-                if (mStatus.remaining <= 200 || getPendingTasks(e.id).length) dueCount++;
+                if (getPendingTasks(e.id).length) dueCount++;
             })));
             document.getElementById('maintenanceDueCount').innerText = dueCount;
             const sb = (id, n) => { const el = document.getElementById(id); if (el) { el.textContent = n; el.classList.toggle('hidden', !n); } };
             sb('sb-issues-badge', openAlerts.length); sb('sb-due-badge', dueCount);
-            renderPmPriorities();
             checkLowStockAlert();
 
             // Real-time Online Users UI synchronization across all devices
@@ -7750,6 +7753,15 @@
             const inp = document.getElementById('gmg-search-input');
             if (inp) { inp.value = ''; inp.placeholder = _t('search_placeholder'); setTimeout(() => inp.focus(), 60); }
             gmgGlobalSearch('');
+            const since = new Date(Date.now() - 60 * 24 * 3600000).toISOString();
+            const search = { records: {} };
+            inspectionSearch = search;
+            GMG.fetchAllByEquip('inspections', allEquipIds(), since).then(records => {
+                if (inspectionSearch !== search) return;
+                search.records = records;
+                if (!document.getElementById('view-global-search').classList.contains('hidden-view') &&
+                    !document.getElementById('actionModal').classList.contains('hidden')) gmgGlobalSearch(inp?.value);
+            }).catch(() => {});
         };
 
         window.gmgSearchGoEquip = function(equipId, factoryId) {
@@ -7761,6 +7773,7 @@
             }, 200);
         };
 
+        let inspectionSearch = null;
         window.gmgGlobalSearch = function(q) {
             const box = document.getElementById('gmg-search-results');
             if (!box) return;
@@ -7787,7 +7800,8 @@
             }) });
             const inspHits = [];
             const cutoff = Date.now() - 60 * 24 * 3600 * 1000;
-            Object.keys(appState.dailyInspections || {}).forEach(eqId => (appState.dailyInspections[eqId] || []).forEach(r => {
+            const inspectionRecords = { ...appState.dailyInspections, ...inspectionSearch?.records };
+            Object.keys(inspectionRecords).forEach(eqId => (inspectionRecords[eqId] || []).forEach(r => {
                 if (!r) return;
                 const t = Date.parse(r.date || '') || 0;
                 if (t && t < cutoff) return;
@@ -8292,7 +8306,7 @@
         const today=new Date().toISOString().slice(0,10);
         const resolvedToday=alerts.filter(a=>a.status!=='open'&&String(a.resolvedDate||'').slice(0,10)===today).length;
         const eqs=[]; (appState.factories||[]).forEach(f=>(f.departments||[]).forEach(d=>(d.equipment||[]).forEach(e=>eqs.push({e,f,d}))));
-        let due=0,soon=0; eqs.forEach(x=>{const h=Number(x.e.hours||0), rem=equipmentMaintenanceStatus(x.e).remaining; if(rem<=0||rem<=200)due++; else if(rem<=600)soon++});
+        const due = eqs.filter(({e}) => getPendingTasks(e.id).length).length;
         const recent=alerts.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5);
 
         const onlineList = (PRO.onlineUsers && PRO.onlineUsers.length)
@@ -8313,7 +8327,6 @@
             ${PRO.kpi('🔧',t('قيد التنفيذ','In Progress'),inprog.length,'text-amber-600','bg-amber-50',"gmgPro.issues()")}
             ${PRO.kpi('✅',t('أغلقت اليوم','Closed Today'),resolvedToday,'text-emerald-600','bg-emerald-50',"gmgPro.issues()")}
             ${PRO.kpi('🛠️',t('صيانة مستحقة','Due'),due,'text-orange-600','bg-orange-50',"showMaintenanceDue()")}
-            ${PRO.kpi('⏳',t('قريبة','Soon'),soon,'text-purple-600','bg-purple-50',"showMaintenanceDue()")}
             <button onclick="gmgPro.users()" class="gmg-pro-card gmg-kpi p-3 text-right hover:shadow-md col-span-2 md:col-span-1">
               <div class="flex items-center justify-between">
                 <span class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">👨‍🔧</span>
@@ -8469,7 +8482,7 @@
               ${PRO.buildSvgChart(i, 'vib', 'الاهتزاز', 'mm/s', '#f59e0b', 4.5)}
             </div>
           </div>`;
-        const body=`<div class="mb-4">${advHtml}</div><div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5"><div class="gmg-pro-card p-3"><b>${i.length}</b><div class="text-[10px] text-slate-500">${t('فحوصات','Inspections')}</div></div><div class="gmg-pro-card p-3"><b>${l.length}</b><div class="text-[10px] text-slate-500">${t('PM منجزة','PM Logs')}</div></div><div class="gmg-pro-card p-3"><b>${c.length}</b><div class="text-[10px] text-slate-500">${t('دورات 4000h','4000h Cycles')}</div></div><div class="gmg-pro-card p-3"><b>${alerts.length}</b><div class="text-[10px] text-slate-500">${t('أعطال','Faults')}</div></div><div class="gmg-pro-card p-3 bg-red-50/40"><b class="text-red-600">${totalDowntimeHrs} ساعة</b><div class="text-[10px] text-slate-500">${t('إجمالي التوقف (Downtime)','Total Downtime')}</div></div></div>${chartsHtml}<div class="space-y-4"><section><h4 class="font-extrabold mb-2">${t('آخر الفحوصات','Latest Inspections')}</h4>${i.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,8).map(x=>`<div class="p-2 border-b text-xs"><b>${x.date?_fmt(x.date):''}</b> — ${esc(x.userName||'')} — ${esc(x.data?.status||'')} ${x.data?.temp?`• حرارة: <b>${esc(x.data.temp)}°C</b>`:''} ${x.data?.press?`• ضغط: <b>${esc(x.data.press)} Bar</b>`:''} ${x.data?.vib?`• اهتزاز: <b>${esc(x.data.vib)}</b>`:''} — ${esc(x.notes||'')}</div>`).join('')||'<div class="text-xs text-slate-500">-</div>'}</section><section><h4 class="font-extrabold mb-2">${t('آخر أعمال PM','Latest PM Work')}</h4>${l.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,8).map(x=>`<div class="p-2 border-b text-xs"><b>${x.date?_fmt(x.date):''}</b> — ${esc(x.task||'')} — ${esc(x.byUser||'')} ${x.oilLiters?`• <b class="text-amber-700">${esc(x.oilLiters)}L زيت</b>`:''}</div>`).join('')||'<div class="text-xs text-slate-500">-</div>'}</section><section><h4 class="font-extrabold mb-2">${t('الأعطال السابقة وزمن التوقف','Fault & Downtime History')}</h4>${alerts.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,8).map(x=>{const dt=typeof formatDowntime==='function'?formatDowntime(x.date,x.resolvedDate).text:'';return `<div class="p-2 border-b text-xs flex justify-between items-center gap-2"><div><b>${x.date?_fmt(x.date):''}</b> — ${esc(x.description||'')} — <span class="font-bold">${esc(x.status||'')}</span></div><span class="bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"><i class="fas fa-stopwatch"></i> توقف: ${dt}</span></div>`;}).join('')||'<div class="text-xs text-slate-500">-</div>'}</section></div>`;
+        const body=`<div class="mb-4">${advHtml}</div><div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5"><div class="gmg-pro-card p-3"><b>${i.length}</b><div class="text-[10px] text-slate-500">${t('فحوصات','Inspections')}</div></div><div class="gmg-pro-card p-3"><b>${l.length}</b><div class="text-[10px] text-slate-500">${t('PM منجزة','PM Logs')}</div></div><div class="gmg-pro-card p-3"><b>${recordedOperatingHours(d.equipment)}</b><div class="text-[10px] text-slate-500">${t('ساعات التشغيل','Operating Hours')}</div></div><div class="gmg-pro-card p-3"><b>${alerts.length}</b><div class="text-[10px] text-slate-500">${t('أعطال','Faults')}</div></div><div class="gmg-pro-card p-3 bg-red-50/40"><b class="text-red-600">${totalDowntimeHrs} ساعة</b><div class="text-[10px] text-slate-500">${t('إجمالي التوقف (Downtime)','Total Downtime')}</div></div></div>${chartsHtml}<div class="space-y-4"><section><h4 class="font-extrabold mb-2">${t('آخر الفحوصات','Latest Inspections')}</h4>${i.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,8).map(x=>`<div class="p-2 border-b text-xs"><b>${x.date?_fmt(x.date):''}</b> — ${esc(x.userName||'')} — ${esc(x.data?.status||'')} ${x.data?.temp?`• حرارة: <b>${esc(x.data.temp)}°C</b>`:''} ${x.data?.press?`• ضغط: <b>${esc(x.data.press)} Bar</b>`:''} ${x.data?.vib?`• اهتزاز: <b>${esc(x.data.vib)}</b>`:''} — ${esc(x.notes||'')}</div>`).join('')||'<div class="text-xs text-slate-500">-</div>'}</section><section><h4 class="font-extrabold mb-2">${t('آخر أعمال PM','Latest PM Work')}</h4>${l.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,8).map(x=>`<div class="p-2 border-b text-xs"><b>${x.date?_fmt(x.date):''}</b> — ${esc(x.task||'')} — ${esc(x.byUser||'')} ${x.oilLiters?`• <b class="text-amber-700">${esc(x.oilLiters)}L زيت</b>`:''}</div>`).join('')||'<div class="text-xs text-slate-500">-</div>'}</section><section><h4 class="font-extrabold mb-2">${t('الأعطال السابقة وزمن التوقف','Fault & Downtime History')}</h4>${alerts.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,8).map(x=>{const dt=typeof formatDowntime==='function'?formatDowntime(x.date,x.resolvedDate).text:'';return `<div class="p-2 border-b text-xs flex justify-between items-center gap-2"><div><b>${x.date?_fmt(x.date):''}</b> — ${esc(x.description||'')} — <span class="font-bold">${esc(x.status||'')}</span></div><span class="bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"><i class="fas fa-stopwatch"></i> توقف: ${dt}</span></div>`;}).join('')||'<div class="text-xs text-slate-500">-</div>'}</section></div>`;
         PRO.modal(`${t('سجل المعدة ومنحنيات القراءات','Equipment History & Trends')}: ${esc(d.equipment.name)}`,body);
       };
 
@@ -8481,8 +8494,12 @@
       PRO.search=()=>{const eqs=[];(appState.factories||[]).forEach(f=>(f.departments||[]).forEach(d=>(d.equipment||[]).forEach(e=>eqs.push({e,f,d}))));const body=`<input id="gmgSearchAll" oninput="gmgPro.filterAll(this.value)" autofocus class="w-full border rounded-xl px-3 py-3 mb-3" placeholder="${t('اكتب اسم المعدة أو المصنع أو القسم...','Search equipment, factory or department...')}"><div id="gmgAllRows" class="space-y-2">${eqs.map(x=>`<button data-q="${esc(x.e.name+' '+x.f.name+' '+x.d.name)}" onclick="showFactory('${esc(x.f.id)}');setTimeout(()=>{const b=document.querySelector('[data-eqid=\'${esc(x.e.id)}\']');b?.scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('gmg-pro-modal')?.remove()},300)" class="gmg-all-row w-full p-3 border rounded-xl text-right"><b>${esc(x.e.name)}</b><div class="text-[10px] text-slate-500">${esc(x.f.name)} / ${esc(x.d.name)}</div></button>`).join('')}</div>`;PRO.modal(t('البحث السريع','Quick Search'),body)};
       PRO.filterAll=q=>document.querySelectorAll('.gmg-all-row').forEach(x=>x.style.display=x.dataset.q.toLowerCase().includes(String(q).toLowerCase())?'':'none');
 
-      PRO.calendar=()=>{const rows=[];(appState.factories||[]).forEach(f=>(f.departments||[]).forEach(d=>(d.equipment||[]).forEach(e=>{const rem=equipmentMaintenanceStatus(e).remaining;if(rem<=600)rows.push({e,f,d,rem,level:rem<=200?'due':'soon'})})));rows.sort((a,b)=>a.rem-b.rem);const body=`<div class="mb-4 p-3 bg-blue-50 rounded-xl text-xs">${t('الجدول الذكي يعرض المعدات الأقرب لدورة 4000 ساعة. ويمكن للمشرف لاحقاً إضافة مواعيد PM ثابتة.','Smart schedule shows equipment closest to the 4000-hour cycle. Fixed PM dates can be added by supervisors later.')}</div><div class="space-y-2">${rows.map(x=>`<div class="p-3 border rounded-xl flex items-center gap-3"><span class="w-10 h-10 rounded-xl ${x.level==='due'?'bg-red-50 text-red-600':'bg-amber-50 text-amber-600'} flex items-center justify-center"><i class="fas fa-calendar-check"></i></span><div class="flex-1"><b class="text-sm">${esc(x.e.name)}</b><div class="text-[10px] text-slate-500">${esc(x.f.name)} / ${esc(x.d.name)}</div></div><div class="text-left"><b>${x.rem} h</b><div class="text-[10px]">${x.level==='due'?t('مستحق','Due'):t('قريب','Soon')}</div></div></div>`).join('')||`<div class="py-10 text-center text-slate-500">${t('لا توجد صيانة قريبة','No upcoming maintenance')}</div>`}</div>`;PRO.modal(t('جدول الصيانة','Maintenance Calendar'),body)};
-      PRO.hours=()=>{const eqs=[];(appState.factories||[]).forEach(f=>(f.departments||[]).forEach(d=>(d.equipment||[]).forEach(e=>eqs.push({e,f,d}))));const body=`<div class="grid grid-cols-1 md:grid-cols-2 gap-2">${eqs.map(x=>{const h=Number(x.e.hours||0),pct=equipmentMaintenanceStatus(x.e).percentage,rem=equipmentMaintenanceStatus(x.e).remaining;return `<div class="p-3 border rounded-xl"><div class="flex justify-between"><b class="text-xs">${esc(x.e.name)}</b><span class="text-[10px]">${h} h</span></div><div class="gmg-progress mt-2"><span style="width:${pct}%"></span></div><div class="text-[10px] text-slate-500 mt-1">${t('متبقي','Remaining')}: ${Number.isFinite(rem) ? rem + ' h' : '—'}</div></div>`}).join('')}</div>`;PRO.modal(t('ساعات التشغيل','Operating Hours'),body)};
+      PRO.calendar = () => showMaintenanceDue();
+      PRO.hours = () => {
+          const rows = appState.factories.flatMap(factory => factory.departments.flatMap(dept => dept.equipment));
+          const body = rows.map(eq => `<div class="flex justify-between gap-3 border rounded-xl p-3"><b>${esc(eq.name)}</b><span dir="ltr">${recordedOperatingHours(eq)}</span></div>`).join('');
+          PRO.modal(t('ساعات التشغيل','Operating Hours'), `<div class="grid gap-2">${body}</div>`);
+      };
       PRO.inspection=()=>{const ids=allEquip();if(!ids.length)return;const d=equipDetails(ids[0]);if(d&&typeof openInspection==='function')openInspection(ids[0]);else if(d&&typeof openDailyInspection==='function')openDailyInspection(ids[0]);else PRO.search()};
 
       PRO.reports=async()=>{
@@ -8538,7 +8555,6 @@
                     <div class="flex justify-between text-xs mb-1"><span>${t('نسبة إغلاق البلاغات','Fault Closure Rate')}</span><b>${alerts.length?Math.round(resolved.length/alerts.length*100):100}%</b></div>
                     <div class="gmg-progress"><span style="width:${alerts.length?Math.round(resolved.length/alerts.length*100):100}%"></span></div>
                   </div>
-                  <div class="flex justify-between text-xs pt-2 border-t"><span>${t('المعدات القريبة من صيانة 4000h','Equipment Near 4000h PM')}</span><b>${(appState.factories||[]).flatMap(f=>(f.departments||[]).flatMap(d=>d.equipment||[])).filter(e=>equipmentMaintenanceStatus(e).remaining<=600).length}</b></div>
                 </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
@@ -8729,9 +8745,6 @@
             ((appState.pmItems || {})[e.id] || []).forEach(it => {
               if (!it || it.status === 'done' || it.deleted) return;
               if (it.dueDate && String(it.dueDate) < todayDay) { pmOverdue++; return; }
-              if (e.type === 'compressor' && typeof compressorServiceEntries === 'function') {
-                try { if (compressorServiceEntries(e).some(en => en.remaining < 0)) pmOverdue++; } catch (err) {}
-              }
             });
           });
           const compliance = (pmDone + pmOverdue) > 0 ? Math.round(100 * pmDone / (pmDone + pmOverdue)) : null;
@@ -9271,11 +9284,16 @@
     background: linear-gradient(135deg, #0b1936 0%, #1e3a8a 58%, #0284c7 100%);
     color: #fff;
     border: 1.5px solid rgba(56, 189, 248, 0.6);
-    cursor: pointer;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
     animation: gmgFlamePulse 3.2s ease-in-out infinite;
     transition: transform 0.22s ease, filter 0.22s ease;
   }
-  #gmgAiFab:hover {
+  #gmgAiFab.hidden { display: none; }
+  #gmgAiFab[data-moving] { cursor: grabbing; transform: none; transition: none; }
+  #gmgAiFab:hover:not([data-moving]) {
     transform: translateY(-3px) scale(1.04);
     filter: brightness(1.08);
   }
@@ -9367,7 +9385,7 @@
 </style>
 
 <!-- الزر العائم GMG AI المستوحى من الشخصية أسفل الصفحة -->
-<button id="gmgAiFab" type="button" onclick="gmgAi.openChat()" title="تحدث مع GMG AI">
+<button id="gmgAiFab" type="button" title="اضغط لفتح المساعد، أو اسحب الزر لتغيير مكانه" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home">
   <span class="gmg-fab-avatar-wrap">
     <img class="gmg-mascot-img" alt="GMG AI">
     <span class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0b1936]"></span>
@@ -9380,6 +9398,94 @@
     <span class="text-[10px] text-cyan-200 font-semibold">مساعد الصيانة</span>
   </span>
 </button>
+<script>
+(() => {
+    const button = document.getElementById('gmgAiFab');
+    const storageKey = 'gmg_ai_button_position';
+    const margin = 6;
+    let position = null;
+    let gesture = null;
+    let dragged = false;
+    const bounds = () => ({
+        x: Math.max(0, document.documentElement.clientWidth - button.offsetWidth - 2 * margin),
+        y: Math.max(0, document.documentElement.clientHeight - button.offsetHeight - 2 * margin)
+    });
+    const clamp = (value, max) => Math.min(max, Math.max(0, value));
+    const apply = () => {
+        if (position && !button.classList.contains('hidden')) {
+            const area = bounds();
+            Object.assign(button.style, {
+                left: (margin + position.x * area.x) + 'px', top: (margin + position.y * area.y) + 'px',
+                right: 'auto', bottom: 'auto'
+            });
+        }
+    };
+    const move = (left, top) => {
+        const area = bounds();
+        position = { x: area.x ? clamp(left - margin, area.x) / area.x : 0,
+            y: area.y ? clamp(top - margin, area.y) / area.y : 0 };
+        apply();
+    };
+    const save = () => {
+        try {
+            if (position) localStorage.setItem(storageKey, JSON.stringify(position));
+            else localStorage.removeItem(storageKey);
+        } catch {}
+    };
+    try {
+        const stored = JSON.parse(localStorage.getItem(storageKey));
+        if (Number.isFinite(stored?.x) && Number.isFinite(stored?.y)) {
+            position = { x: clamp(stored.x, 1), y: clamp(stored.y, 1) };
+        }
+    } catch {}
+    apply();
+    window.addEventListener('resize', apply);
+    new ResizeObserver(apply).observe(button);
+    button.addEventListener('dragstart', event => event.preventDefault());
+    button.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        dragged = false;
+        gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, left: button.offsetLeft, top: button.offsetTop };
+        button.setPointerCapture(event.pointerId);
+    });
+    button.addEventListener('pointermove', event => {
+        if (event.pointerId !== gesture?.id) return;
+        const x = event.clientX - gesture.x;
+        const y = event.clientY - gesture.y;
+        if (!dragged && Math.hypot(x, y) < 7) return;
+        dragged = true;
+        button.setAttribute('data-moving', '');
+        move(gesture.left + x, gesture.top + y);
+    });
+    function endGesture(event) {
+        if (event.pointerId !== gesture?.id) return;
+        gesture = null;
+        button.removeAttribute('data-moving');
+        if (dragged) save();
+    }
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => button.addEventListener(type, endGesture));
+    button.addEventListener('click', () => {
+        if (!dragged) window.gmgAi.openChat();
+        dragged = false;
+    });
+    button.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') dragged = false;
+        const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        if (event.key === 'Home') {
+            event.preventDefault();
+            position = null;
+            ['left', 'top', 'right', 'bottom'].forEach(property => button.style.removeProperty(property));
+            save();
+        } else if (Object.hasOwn(directions, event.key)) {
+            event.preventDefault();
+            const [x, y] = directions[event.key];
+            move(button.offsetLeft + x * 16, button.offsetTop + y * 16);
+            save();
+        }
+    });
+})();
+</script>
+
 
 <!-- لوحة المساعد الذكي الضيقة والمثبتة في آخر الصفحة -->
 <div id="gmgAiChatPanel" class="hidden flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-blue-200 dark:border-blue-900/60 overflow-hidden animate-fade-in">
@@ -9665,15 +9771,6 @@ window.gmgAi = (function () {
         var openAlerts = alerts.filter(function (a) { return a.status === 'open'; });
         var resolvedAlerts = alerts.filter(function (a) { return a.status !== 'open'; });
 
-        var due4000 = [];
-        var soon4000 = [];
-        allEquips.forEach(function (item) {
-            var h = Number(item.equip.hours || 0);
-            var rem = equipmentMaintenanceStatus(item.equip).remaining;
-            if (rem <= 200) due4000.push({ equip: item.equip, factory: item.factory, dept: item.dept, hours: h, remaining: rem });
-            else if (rem <= 600) soon4000.push({ equip: item.equip, factory: item.factory, dept: item.dept, hours: h, remaining: rem });
-        });
-
         var anomalies = [];
         allEquips.forEach(function (item) {
             var latest = item.latestRec;
@@ -9709,8 +9806,6 @@ window.gmgAi = (function () {
             equipmentList: allEquips,
             openAlerts: openAlerts,
             resolvedAlerts: resolvedAlerts,
-            due4000: due4000,
-            soon4000: soon4000,
             anomalies: anomalies,
             inventory: inventory,
             lowInventory: lowInventory
@@ -9878,7 +9973,6 @@ window.gmgAi = (function () {
             var res = 'تفضل ' + greet + '، ملخص الحالة الآن (' + dateStr + '):\n';
             res += '• **الجاهزية العامة:** `' + availPct + '%` (' + ctx.equipmentCount + ' معدة في 5 مصانع)\n';
             res += '• **الأعطال النشطة:** ' + ctx.openAlerts.length + '\n';
-            res += '• **صيانة 4000h مستحقة:** ' + ctx.due4000.length + ' (وقريبة: ' + ctx.soon4000.length + ')\n';
             res += '• **نواقص المخزن:** ' + ctx.lowInventory.length + '\n';
             if (ctx.openAlerts.length) {
                 res += '\n**أبرز الأعطال المفتوحة:**\n';
@@ -9907,15 +10001,10 @@ window.gmgAi = (function () {
         }
 
         if (type === 'due_pm') {
-            if (!ctx.due4000.length && !ctx.soon4000.length) return 'تمام ' + greet + '، لا توجد معدات مستحقة لصيانة 4000 ساعة حالياً.';
-            var resPm = 'تفضل ' + greet + '، موقف صيانة 4000 ساعة:\n';
-            ctx.due4000.forEach(function (d) {
-                resPm += '- 🔴 **' + esc(d.equip.name) + '** (' + esc(d.factory.name) + '): `' + d.hours + ' HR` (متبقي ' + d.remaining + ' ساعة)\n';
-            });
-            ctx.soon4000.forEach(function (d) {
-                resPm += '- 🟡 **' + esc(d.equip.name) + '** (' + esc(d.factory.name) + '): `' + d.hours + ' HR` (متبقي ' + d.remaining + ' ساعة)\n';
-            });
-            return resPm;
+            const rows = ctx.equipmentList.filter(item => getPendingTasks(item.equip.id).length);
+            return rows.length
+                ? rows.map(item => '- **' + esc(item.equip.name) + '**: ' + getPendingTasks(item.equip.id).length + ' بنود صيانة مفتوحة').join('\n')
+                : 'لا توجد بنود صيانة مفتوحة حالياً.';
         }
 
         if (type === 'oil_stock') {
@@ -10166,8 +10255,7 @@ window.gmgAi = (function () {
                 return greet + '، اهتزاز **' + m0.equip.name + '** (' + m0.factory.name + '): **' + vVal + '** | الصوت: **' + (ld0.sound || 'طبيعي') + '**.';
             }
             if (isHoursQuery) {
-                var remH = equipmentMaintenanceStatus(m0.equip).remaining;
-                return greet + '، ساعات **' + m0.equip.name + '** (' + m0.factory.name + '): **`' + m0.equip.hours + ' HR`** (متبقي `' + (Number.isFinite(remH) ? remH : 'غير محدد') + ' ساعة` على صيانة 4000h).';
+                return greet + '، ساعات **' + m0.equip.name + '**: **' + recordedOperatingHours(m0.equip) + '**.';
             }
             if (isFaultQuery) {
                 var opF = (ctx.openAlerts || []).find(function (a) { return a.equipId === m0.equip.id; });
@@ -10181,10 +10269,9 @@ window.gmgAi = (function () {
                     : (greet + '، لا يوجد فحص يومي مسجل لـ **' + m0.equip.name + '** حتى الآن.');
             }
 
-            var rem0 = equipmentMaintenanceStatus(m0.equip).remaining;
             var alert0 = (ctx.openAlerts || []).find(function (a) { return a.equipId === m0.equip.id; });
             return 'تفضل ' + greet + '، ملخص **' + m0.equip.name + '** (' + m0.factory.name + '):\n' +
-                '• **الساعات:** `' + m0.equip.hours + ' HR` (متبقي `' + (Number.isFinite(rem0) ? rem0 : 'غير محدد') + ' ساعة` لـ 4000h)\n' +
+                '• **ساعات التشغيل المسجلة:** ' + recordedOperatingHours(m0.equip) + '\n' +
                 '• **آخر فحص:** ' + (latest0 ? formatSingleInspectionLine(latest0) : 'لم يُسجل بعد') + '\n' +
                 '• **الحالة:** ' + (alert0 ? ('🚨 عطل نشط: ' + alert0.description) : '✅ تعمل بدون أعطال نشطة');
         }
@@ -10192,7 +10279,8 @@ window.gmgAi = (function () {
         // ===== استفسارات عامة =====
         if (isFaultQuery) return runBuiltInDiagnostic('active_issues');
         if (isOilQuery) return runBuiltInDiagnostic('oil_stock');
-        if (/4000|ساعات|دورات|pm/.test(q)) return runBuiltInDiagnostic('due_pm');
+        if (isHoursQuery) return ctx.equipmentList.map(item => '- **' + esc(item.equip.name) + '**: ' + recordedOperatingHours(item.equip)).join('\n');
+        if (/4000|صيانة|دورات|pm/.test(q)) return runBuiltInDiagnostic('due_pm');
         if (/أهلا|اهلا|مرحبا|السلام|ازيك|صباح|مساء|hello|hi/.test(q)) {
             return 'أهلاً بك ' + greet + '! كيف أقدر أساعدك اليوم في المعدات أو الفحوصات؟';
         }
@@ -10234,7 +10322,7 @@ window.gmgAi = (function () {
                         var h = Number(e.hours || 0);
                         return {
                             equipId: e.id, name: e.name, dept: d.name, type: e.type || 'other',
-                            hours: h, remainingTo4000h: Number.isFinite(equipmentMaintenanceStatus(e).remaining) ? equipmentMaintenanceStatus(e).remaining : null,
+                            hours: h,
                             techSpecs: e.techSpecs || '', manualUrl: e.manualUrl || ''
                         };
                     });
@@ -10655,7 +10743,7 @@ window.gmgAi = (function () {
             var actionLabels = {
                 'diagnostic': 'فحص وتشخيص شامل',
                 'active_issues': 'الأعطال النشطة وحلولها',
-                'due_pm': 'صيانة 4000h المستحقة',
+                'due_pm': 'بنود الصيانة المفتوحة',
                 'oil_stock': 'كشف الزيوت والمخزن'
             };
             appendMessage('user', actionLabels[actionType] || actionType, true);
@@ -10848,7 +10936,7 @@ window.gmgAi = (function () {
         box.classList.remove('hidden');
     };
 
-    const releaseNotes = 'قراءات عداد الضواغط من الفحص، وتسجيل أعمال الصيانة السابقة وقطع الغيار عند ساعات التنفيذ، وحساب الاستحقاق بعد 4000 ساعة.';
+    const releaseNotes = 'فتح أسرع للفحص اليومي، وتحميل السجل على دفعات، وعرض ساعات التشغيل المسجلة على بطاقات المعدات.';
     const seenReleaseKey = 'gmg_seen_release:' + window.GMG_APP_VERSION;
 
     function showInstalledRelease() {
@@ -10905,9 +10993,6 @@ window.gmgAi = (function () {
                 }
             }
 
-            if (typeof window.gmgPreloadAllInspections === 'function') {
-                await window.gmgPreloadAllInspections();
-            }
             if (typeof updateBadgesAndDashboard === 'function' && appState.currentUser) {
                 updateBadgesAndDashboard();
             }
