@@ -351,131 +351,6 @@
 
             <!-- Dashboard View -->
             <div id="view-dashboard" class="hidden-view space-y-6 animate-fade-in">
-                <!-- بطاقة مساعد الصيانة الذكي (GMG AI) المدمجة في بداية الصفحة الرئيسية -->
-                <div id="aiMaintenanceAssistantCard" class="bg-gradient-to-r from-[#0b1936] via-[#132a5c] to-[#0b1936] text-white p-4 sm:p-5 rounded-2xl shadow-xl border border-blue-500/35 relative overflow-hidden">
-                    <div class="absolute -right-8 -top-8 w-40 h-40 bg-amber-500/12 rounded-full blur-2xl pointer-events-none"></div>
-                    <div class="absolute -left-8 -bottom-8 w-40 h-40 bg-cyan-400/15 rounded-full blur-2xl pointer-events-none"></div>
-                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
-                        <div class="flex items-center gap-3.5">
-                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-blue-600/35 to-amber-500/20 border border-cyan-400/45 flex items-center justify-center p-1 shadow-inner flex-shrink-0">
-                                <img class="gmg-mascot-img gmg-mascot-bob w-12 h-12 sm:w-14 sm:h-14 object-contain drop-shadow" alt="GMG AI">
-                            </div>
-                            <div>
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h2 class="text-sm sm:text-base font-extrabold text-white">مساعد الصيانة الذكي (GMG AI)</h2>
-                                    <span class="inline-flex items-center gap-1 text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full font-bold">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> متصل • رد صوتي ونصي
-                                    </span>
-                                </div>
-                                <p class="text-xs text-slate-300 mt-1">اسأل مباشرة عن أي معدة بالتاريخ، نوع زيتها، أرقام قطع غيارها، أو افتح المساعد من داخل صفحة أي معدة.</p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <button type="button" onclick="gmgAi.openChat()" class="flex-1 sm:flex-initial bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-400 hover:to-cyan-400 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-                                <i class="fas fa-comments"></i> <span>تحدث مع GMG AI</span>
-                            </button>
-
-                        </div>
-                    </div>
-<!-- لوحة المساعد الذكي المدمجة داخل الصفحة الرئيسية -->
-<div id="gmgAiChatPanel" class="flex flex-col mt-4 relative z-10 text-right" bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-blue-200 dark:border-blue-900/60 overflow-hidden animate-fade-in">
-  <!-- Header -->
-  <div class="bg-gradient-to-r from-[#0b1936] via-[#1e3a8a] to-[#0c4a6e] text-white px-3.5 py-2.5 flex items-center justify-between border-b border-blue-800/40 flex-shrink-0">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <div id="aiHeaderAvatarWrap" class="w-11 h-11 rounded-full bg-gradient-to-br from-amber-400/25 to-blue-900/80 border-2 border-cyan-400/55 flex items-center justify-center flex-shrink-0 p-0.5">
-        <img class="gmg-mascot-img w-10 h-10 object-contain" alt="GMG AI">
-      </div>
-      <div class="min-w-0">
-        <div class="flex items-center gap-1.5">
-          <h3 class="font-extrabold text-sm sm:text-base text-white truncate">GMG AI</h3>
-          <span id="aiEngineBadge" class="inline-flex items-center gap-1 text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 px-2 py-0.5 rounded-full font-bold whitespace-nowrap">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="aiEngineStatusText">متصل</span>
-          </span>
-        </div>
-        <p id="aiHeaderSubtitle" class="text-[11px] text-cyan-100/85 truncate">مساعد الصيانة الذكي</p>
-      </div>
-    </div>
-    <div class="flex items-center gap-1 flex-shrink-0">
-      <button type="button" id="gmgAiTtsBtn" onclick="gmgAi.toggleTts()" class="w-8 h-8 rounded-lg bg-cyan-500/25 hover:bg-cyan-500/40 text-cyan-200 transition flex items-center justify-center text-xs" title="تفعيل/إيقاف الرد الصوتي">
-        <i id="gmgAiTtsIcon" class="fas fa-volume-high"></i>
-      </button>
-      <button type="button" id="aiExpandBtn" onclick="gmgAi.toggleExpand()" class="hidden sm:flex w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition items-center justify-center text-xs" title="تكبير/تصغير اللوحة">
-        <i id="aiExpandIcon" class="fas fa-up-right-and-down-left-from-center"></i>
-      </button>
-      <button type="button" id="aiSettingsBtn" onclick="gmgAi.toggleSettings()" class="hidden w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition items-center justify-center text-xs" title="إعدادات الذكاء الاصطناعي (الأدمن الرئيسي)">
-        <i class="fas fa-gear"></i>
-      </button>
-      <button type="button" onclick="gmgAi.clearChat()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition items-center justify-center flex text-xs" title="مسح المحادثة">
-        <i class="fas fa-trash-can"></i>
-      </button>
-      <button type="button" onclick="gmgAi.closeChat()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-red-600 text-slate-200 transition flex items-center justify-center text-sm" title="إغلاق">
-        <i class="fas fa-times"></i>
-      </button>
-    </div>
-  </div>
-
-  <!-- شريط سياق المعدة المختارة (يظهر عند فتح المساعد من زر "اسأل عن هذه المعدة") -->
-  <div id="aiEquipContextBar" class="hidden bg-blue-50 dark:bg-blue-950/60 border-b border-blue-200 dark:border-blue-800 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] flex-shrink-0">
-    <div class="flex items-center gap-1.5 min-w-0 font-extrabold text-blue-900 dark:text-blue-200">
-      <i class="fas fa-crosshairs text-amber-500"></i>
-      <span id="aiEquipContextLabel" class="truncate">المعدة: -</span>
-    </div>
-    <button type="button" onclick="gmgAi.clearEquipmentContext()" class="text-[10px] font-bold text-slate-500 hover:text-red-600 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 whitespace-nowrap" title="العودة للوضع العام">
-      إلغاء التحديد ×
-    </button>
-  </div>
-
-  <!-- Settings Drawer (Master Admin Only) -->
-  <div id="aiSettingsDrawer" class="hidden bg-slate-50 dark:bg-slate-800/95 border-b border-slate-200 dark:border-slate-700 p-3 text-xs space-y-2.5 flex-shrink-0 animate-fade-in">
-    <div class="flex items-center justify-between">
-      <b class="text-slate-800 dark:text-white flex items-center gap-1.5 text-xs"><i class="fas fa-sliders text-cyan-600"></i> إعدادات Gemini (الأدمن الرئيسي)</b>
-      <button type="button" onclick="gmgAi.toggleSettings()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
-    </div>
-    <input type="password" id="gmgGeminiKeyInput" dir="ltr" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 font-mono" placeholder="AIzaSy...">
-    <select id="gmgGeminiModelSelect" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900">
-      <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (الأسرع)</option>
-      <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
-      <option value="gemini-flash-latest">Gemini Flash Latest</option>
-      <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
-      <option value="builtin">المحرك الخبير المدمج (Offline)</option>
-    </select>
-    <div class="flex justify-end gap-1.5">
-      <button type="button" onclick="gmgAi.saveSettings()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1 rounded-lg text-[11px]">حفظ</button>
-      <button type="button" onclick="gmgAi.clearApiKey()" class="bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-lg font-bold text-[11px]">مسح</button>
-    </div>
-  </div>
-
-  <!-- Chat Messages Container -->
-  <div id="aiChatMessages" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar bg-slate-50/70 dark:bg-slate-950/50"></div>
-
-  <!-- شريط اقتراحات مختصر واحترافي (3 أزرار فقط وتتغير حسب المعدة) -->
-  <div id="aiQuickChipsBar" class="px-3 py-1.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto flex-shrink-0"></div>
-
-  <!-- Input Bar -->
-  <div class="p-2.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex-shrink-0">
-    <div id="gmgAiVoiceStatus" class="hidden mb-1.5 px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-[11px] font-bold text-red-700 dark:text-red-300 flex items-center justify-between">
-      <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span> جاري الاستماع... تحدث الآن</span>
-      <button type="button" onclick="gmgAi.stopVoice()" class="text-[10px] underline">إيقاف</button>
-    </div>
-    <form id="gmgAiChatForm" onsubmit="gmgAi.handleUserSubmit(event)" class="flex items-center gap-1.5">
-      <button type="button" id="gmgAiVoiceBtn" onclick="gmgAi.toggleVoice()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 text-slate-600 dark:text-slate-300 transition flex items-center justify-center text-sm flex-shrink-0" title="التحدث بالميكروفون">
-        <i class="fas fa-microphone"></i>
-      </button>
-      <div class="flex-1 relative">
-        <input type="text" id="gmgAiChatInput" autocomplete="off" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none pl-9" placeholder="اسأل عن فحص بتاريخ، زيت، أو قطع غيار...">
-        <span id="gmgAiTypingStatus" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 text-blue-600 text-xs">
-          <i class="fas fa-spinner fa-spin"></i>
-        </span>
-      </div>
-      <button type="submit" id="gmgAiSendBtn" class="bg-gradient-to-r from-[#1e3a8a] to-[#0284c7] hover:brightness-110 text-white font-bold w-9 h-9 rounded-xl text-xs shadow transition flex items-center justify-center flex-shrink-0" title="إرسال">
-        <i class="fas fa-paper-plane"></i>
-      </button>
-    </form>
-  </div>
-</div>
-
-                </div>
                 <!-- شريط الوصول السريع ومسح الـ QR الشامل في الصفحة الرئيسية -->
                 <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white p-4 sm:p-5 rounded-2xl shadow-lg border border-blue-800/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative overflow-hidden">
                     <div class="flex items-center gap-3.5 z-10">
@@ -559,6 +434,33 @@
                             <i class="fas fa-bullhorn text-accent"></i> <span data-i18n="recent_alerts">سجل الأنشطة والفعاليات الشامل</span>
                         </h2>
                         <div id="recentAlertsContainer" class="space-y-3 flex-1 overflow-y-auto max-h-64 pr-2">
+                        </div>
+                    </div>
+                </div>
+                <!-- بطاقة مساعد الصيانة الذكي (GMG AI) في نهاية الصفحة الرئيسية -->
+                <div id="aiMaintenanceAssistantCard" class="mt-6 bg-gradient-to-r from-[#0b1936] via-[#132a5c] to-[#0b1936] text-white p-4 sm:p-5 rounded-2xl shadow-xl border border-blue-500/35 relative overflow-hidden">
+                    <div class="absolute -right-8 -top-8 w-40 h-40 bg-amber-500/12 rounded-full blur-2xl pointer-events-none"></div>
+                    <div class="absolute -left-8 -bottom-8 w-40 h-40 bg-cyan-400/15 rounded-full blur-2xl pointer-events-none"></div>
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-blue-600/35 to-amber-500/20 border border-cyan-400/45 flex items-center justify-center p-1 shadow-inner flex-shrink-0">
+                                <img class="gmg-mascot-img gmg-mascot-bob w-12 h-12 sm:w-14 sm:h-14 object-contain drop-shadow" alt="GMG AI">
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h2 class="text-sm sm:text-base font-extrabold text-white">مساعد الصيانة الذكي (GMG AI)</h2>
+                                    <span class="inline-flex items-center gap-1 text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full font-bold">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> متصل • رد صوتي ونصي
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-300 mt-1">اسأل مباشرة عن أي معدة بالتاريخ، نوع زيتها، أرقام قطع غيارها، أو افتح المساعد من داخل صفحة أي معدة.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <button type="button" onclick="gmgAi.openChat()" class="flex-1 sm:flex-initial bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-400 hover:to-cyan-400 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                <i class="fas fa-comments"></i> <span>تحدث مع GMG AI</span>
+                            </button>
+
                         </div>
                     </div>
                 </div>
@@ -4279,8 +4181,20 @@
     function initApp() {
             const skel = document.getElementById('skeleton-loader');
             if (skel) skel.classList.add('hidden-view');
-            if (!appState.currentUser) { document.getElementById('loginOverlay').classList.remove('hidden'); return; }
+            if (!appState.currentUser) {
+                document.getElementById('loginOverlay').classList.remove('hidden');
+                var _fabOff = document.getElementById('gmgAiFab');
+                var _panelOff = document.getElementById('gmgAiChatPanel');
+                if (_fabOff) _fabOff.classList.add('hidden');
+                if (_panelOff) _panelOff.classList.add('hidden');
+                return;
+            }
             document.getElementById('loginOverlay').classList.add('hidden');
+            /* الزر العائم يظهر بعد تسجيل الدخول فقط، واللوحة مغلقة في وضعها العادي */
+            var _fabOn = document.getElementById('gmgAiFab');
+            var _panelOn = document.getElementById('gmgAiChatPanel');
+            if (_panelOn) _panelOn.classList.add('hidden');
+            if (_fabOn) _fabOn.classList.remove('hidden');
             
             const u = appState.currentUser;
             const isAdminOrSup = (u.role === 'admin');
@@ -9762,17 +9676,18 @@
   #aiHeaderAvatarWrap.gmg-state-listening img {
     animation: gmgMascotWave 0.9s ease-in-out infinite;
   }
-  /* المساعد الذكي مدمج داخل الصفحة الرئيسية — ليس لوحة عائمة */
-  #gmgAiFab { display: none !important; }
   #gmgAiChatPanel {
-    position: static;
-    width: 100%;
-    height: min(540px, 72vh);
-    min-height: 420px;
-    transition: height 0.22s ease;
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    z-index: 115;
+    width: min(460px, calc(100vw - 24px));
+    height: min(630px, calc(100vh - 76px));
+    transition: height 0.22s ease, width 0.22s ease;
   }
   #gmgAiChatPanel.gmg-ai-expanded {
-    height: min(760px, 86vh);
+    width: min(600px, calc(100vw - 24px));
+    height: min(780px, calc(100vh - 40px));
   }
   @media (max-width: 767px) {
     #gmgAiFab {
@@ -9781,9 +9696,11 @@
       padding: 4px 12px 4px 5px;
     }
     #gmgAiChatPanel {
-      width: 100%;
-      height: min(500px, 74vh);
-      min-height: 400px;
+      bottom: 68px;
+      left: 8px;
+      right: 8px;
+      width: auto;
+      height: min(560px, calc(100vh - 110px));
     }
   }
   .gmg-mic-listening {
@@ -9794,8 +9711,206 @@
   }
 </style>
 
-<!-- أزيل الزر العائم: المساعد الذكي مدمج الآن داخل الصفحة الرئيسية -->
+<!-- الزر العائم GMG AI المستوحى من الشخصية أسفل الصفحة -->
+<button id="gmgAiFab" type="button" class="hidden" title="اضغط لفتح المساعد، أو اسحب الزر لتغيير مكانه" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home">
+  <span class="gmg-fab-avatar-wrap">
+    <img class="gmg-mascot-img" alt="GMG AI">
+    <span class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0b1936]"></span>
+  </span>
+  <span class="flex flex-col items-start leading-tight text-right">
+    <span class="text-xs font-extrabold tracking-wide text-white flex items-center gap-1">
+      <span>GMG AI</span>
+      <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+    </span>
+    <span class="text-[10px] text-cyan-200 font-semibold">مساعد الصيانة</span>
+  </span>
+</button>
+<script>
+(() => {
+    const button = document.getElementById('gmgAiFab');
+    const storageKey = 'gmg_ai_button_position';
+    const margin = 6;
+    let position = null;
+    let gesture = null;
+    let dragged = false;
+    const bounds = () => ({
+        x: Math.max(0, document.documentElement.clientWidth - button.offsetWidth - 2 * margin),
+        y: Math.max(0, document.documentElement.clientHeight - button.offsetHeight - 2 * margin)
+    });
+    const clamp = (value, max) => Math.min(max, Math.max(0, value));
+    const apply = () => {
+        if (position && !button.classList.contains('hidden')) {
+            const area = bounds();
+            Object.assign(button.style, {
+                left: (margin + position.x * area.x) + 'px', top: (margin + position.y * area.y) + 'px',
+                right: 'auto', bottom: 'auto'
+            });
+        }
+    };
+    const move = (left, top) => {
+        const area = bounds();
+        position = { x: area.x ? clamp(left - margin, area.x) / area.x : 0,
+            y: area.y ? clamp(top - margin, area.y) / area.y : 0 };
+        apply();
+    };
+    const save = () => {
+        try {
+            if (position) localStorage.setItem(storageKey, JSON.stringify(position));
+            else localStorage.removeItem(storageKey);
+        } catch {}
+    };
+    try {
+        const stored = JSON.parse(localStorage.getItem(storageKey));
+        if (Number.isFinite(stored?.x) && Number.isFinite(stored?.y)) {
+            position = { x: clamp(stored.x, 1), y: clamp(stored.y, 1) };
+        }
+    } catch {}
+    apply();
+    window.addEventListener('resize', apply);
+    new ResizeObserver(apply).observe(button);
+    button.addEventListener('dragstart', event => event.preventDefault());
+    button.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        dragged = false;
+        gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, left: button.offsetLeft, top: button.offsetTop };
+        button.setPointerCapture(event.pointerId);
+    });
+    button.addEventListener('pointermove', event => {
+        if (event.pointerId !== gesture?.id) return;
+        const x = event.clientX - gesture.x;
+        const y = event.clientY - gesture.y;
+        if (!dragged && Math.hypot(x, y) < 7) return;
+        dragged = true;
+        button.setAttribute('data-moving', '');
+        move(gesture.left + x, gesture.top + y);
+    });
+    function endGesture(event) {
+        if (event.pointerId !== gesture?.id) return;
+        gesture = null;
+        button.removeAttribute('data-moving');
+        if (dragged) save();
+    }
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => button.addEventListener(type, endGesture));
+    button.addEventListener('click', () => {
+        if (!dragged) window.gmgAi.openChat();
+        dragged = false;
+    });
+    button.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') dragged = false;
+        const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        if (event.key === 'Home') {
+            event.preventDefault();
+            position = null;
+            ['left', 'top', 'right', 'bottom'].forEach(property => button.style.removeProperty(property));
+            save();
+        } else if (Object.hasOwn(directions, event.key)) {
+            event.preventDefault();
+            const [x, y] = directions[event.key];
+            move(button.offsetLeft + x * 16, button.offsetTop + y * 16);
+            save();
+        }
+    });
+})();
+</script>
 
+
+<!-- لوحة المساعد الذكي الضيقة والمثبتة في آخر الصفحة -->
+<div id="gmgAiChatPanel" class="hidden flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-blue-200 dark:border-blue-900/60 overflow-hidden animate-fade-in">
+  <!-- Header -->
+  <div class="bg-gradient-to-r from-[#0b1936] via-[#1e3a8a] to-[#0c4a6e] text-white px-3.5 py-2.5 flex items-center justify-between border-b border-blue-800/40 flex-shrink-0">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div id="aiHeaderAvatarWrap" class="w-11 h-11 rounded-full bg-gradient-to-br from-amber-400/25 to-blue-900/80 border-2 border-cyan-400/55 flex items-center justify-center flex-shrink-0 p-0.5">
+        <img class="gmg-mascot-img w-10 h-10 object-contain" alt="GMG AI">
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h3 class="font-extrabold text-sm sm:text-base text-white truncate">GMG AI</h3>
+          <span id="aiEngineBadge" class="inline-flex items-center gap-1 text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 px-2 py-0.5 rounded-full font-bold whitespace-nowrap">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="aiEngineStatusText">متصل</span>
+          </span>
+        </div>
+        <p id="aiHeaderSubtitle" class="text-[11px] text-cyan-100/85 truncate">مساعد الصيانة الذكي</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1 flex-shrink-0">
+      <button type="button" id="gmgAiTtsBtn" onclick="gmgAi.toggleTts()" class="w-8 h-8 rounded-lg bg-cyan-500/25 hover:bg-cyan-500/40 text-cyan-200 transition flex items-center justify-center text-xs" title="تفعيل/إيقاف الرد الصوتي">
+        <i id="gmgAiTtsIcon" class="fas fa-volume-high"></i>
+      </button>
+      <button type="button" id="aiExpandBtn" onclick="gmgAi.toggleExpand()" class="hidden sm:flex w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition items-center justify-center text-xs" title="تكبير/تصغير اللوحة">
+        <i id="aiExpandIcon" class="fas fa-up-right-and-down-left-from-center"></i>
+      </button>
+      <button type="button" id="aiSettingsBtn" onclick="gmgAi.toggleSettings()" class="hidden w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition items-center justify-center text-xs" title="إعدادات الذكاء الاصطناعي (الأدمن الرئيسي)">
+        <i class="fas fa-gear"></i>
+      </button>
+      <button type="button" onclick="gmgAi.clearChat()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition items-center justify-center flex text-xs" title="مسح المحادثة">
+        <i class="fas fa-trash-can"></i>
+      </button>
+      <button type="button" onclick="gmgAi.closeChat()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-red-600 text-slate-200 transition flex items-center justify-center text-sm" title="إغلاق">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- شريط سياق المعدة المختارة (يظهر عند فتح المساعد من زر "اسأل عن هذه المعدة") -->
+  <div id="aiEquipContextBar" class="hidden bg-blue-50 dark:bg-blue-950/60 border-b border-blue-200 dark:border-blue-800 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] flex-shrink-0">
+    <div class="flex items-center gap-1.5 min-w-0 font-extrabold text-blue-900 dark:text-blue-200">
+      <i class="fas fa-crosshairs text-amber-500"></i>
+      <span id="aiEquipContextLabel" class="truncate">المعدة: -</span>
+    </div>
+    <button type="button" onclick="gmgAi.clearEquipmentContext()" class="text-[10px] font-bold text-slate-500 hover:text-red-600 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 whitespace-nowrap" title="العودة للوضع العام">
+      إلغاء التحديد ×
+    </button>
+  </div>
+
+  <!-- Settings Drawer (Master Admin Only) -->
+  <div id="aiSettingsDrawer" class="hidden bg-slate-50 dark:bg-slate-800/95 border-b border-slate-200 dark:border-slate-700 p-3 text-xs space-y-2.5 flex-shrink-0 animate-fade-in">
+    <div class="flex items-center justify-between">
+      <b class="text-slate-800 dark:text-white flex items-center gap-1.5 text-xs"><i class="fas fa-sliders text-cyan-600"></i> إعدادات Gemini (الأدمن الرئيسي)</b>
+      <button type="button" onclick="gmgAi.toggleSettings()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="password" id="gmgGeminiKeyInput" dir="ltr" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 font-mono" placeholder="AIzaSy...">
+    <select id="gmgGeminiModelSelect" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900">
+      <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (الأسرع)</option>
+      <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+      <option value="gemini-flash-latest">Gemini Flash Latest</option>
+      <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+      <option value="builtin">المحرك الخبير المدمج (Offline)</option>
+    </select>
+    <div class="flex justify-end gap-1.5">
+      <button type="button" onclick="gmgAi.saveSettings()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1 rounded-lg text-[11px]">حفظ</button>
+      <button type="button" onclick="gmgAi.clearApiKey()" class="bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-lg font-bold text-[11px]">مسح</button>
+    </div>
+  </div>
+
+  <!-- Chat Messages Container -->
+  <div id="aiChatMessages" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar bg-slate-50/70 dark:bg-slate-950/50"></div>
+
+  <!-- شريط اقتراحات مختصر واحترافي (3 أزرار فقط وتتغير حسب المعدة) -->
+  <div id="aiQuickChipsBar" class="px-3 py-1.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto flex-shrink-0"></div>
+
+  <!-- Input Bar -->
+  <div class="p-2.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex-shrink-0">
+    <div id="gmgAiVoiceStatus" class="hidden mb-1.5 px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-[11px] font-bold text-red-700 dark:text-red-300 flex items-center justify-between">
+      <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span> جاري الاستماع... تحدث الآن</span>
+      <button type="button" onclick="gmgAi.stopVoice()" class="text-[10px] underline">إيقاف</button>
+    </div>
+    <form id="gmgAiChatForm" onsubmit="gmgAi.handleUserSubmit(event)" class="flex items-center gap-1.5">
+      <button type="button" id="gmgAiVoiceBtn" onclick="gmgAi.toggleVoice()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 text-slate-600 dark:text-slate-300 transition flex items-center justify-center text-sm flex-shrink-0" title="التحدث بالميكروفون">
+        <i class="fas fa-microphone"></i>
+      </button>
+      <div class="flex-1 relative">
+        <input type="text" id="gmgAiChatInput" autocomplete="off" class="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none pl-9" placeholder="اسأل عن فحص بتاريخ، زيت، أو قطع غيار...">
+        <span id="gmgAiTypingStatus" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 text-blue-600 text-xs">
+          <i class="fas fa-spinner fa-spin"></i>
+        </span>
+      </div>
+      <button type="submit" id="gmgAiSendBtn" class="bg-gradient-to-r from-[#1e3a8a] to-[#0284c7] hover:brightness-110 text-white font-bold w-9 h-9 rounded-xl text-xs shadow transition flex items-center justify-center flex-shrink-0" title="إرسال">
+        <i class="fas fa-paper-plane"></i>
+      </button>
+    </form>
+  </div>
+</div>
 
 <script>
 // تعبئة صور الشخصية تلقائياً في كل المواضع
@@ -10799,16 +10914,11 @@ window.gmgAi = (function () {
     return {
         updateLiveStatus: updateLiveStatusBar,
         answerQuery: answerFreeExpertQuery,
-        openChat: function (opts) {
-            opts = opts || {};
+        openChat: function () {
             var panel = document.getElementById('gmgAiChatPanel');
+            var fab = document.getElementById('gmgAiFab');
             if (panel) panel.classList.remove('hidden');
-            if (!opts.init) {
-                var dash = document.getElementById('view-dashboard');
-                if (dash && dash.classList.contains('hidden-view') && typeof showDashboard === 'function') showDashboard();
-                var card = document.getElementById('aiMaintenanceAssistantCard');
-                if (card) setTimeout(function () { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
-            }
+            if (fab) fab.classList.add('hidden');
 
             if ((!appState.aiConfig || !appState.aiConfig.apiKey) && window.fb && window.fb.getDoc) {
                 try {
@@ -10844,7 +10954,7 @@ window.gmgAi = (function () {
             }
 
             var inp = document.getElementById('gmgAiChatInput');
-            if (inp && !opts.init) setTimeout(function () { inp.focus({ preventScroll: true }); }, 350);
+            if (inp) setTimeout(function () { inp.focus(); }, 100);
         },
         openForEquipment: async function (equipId) {
             activeEquipId = equipId;
@@ -10859,11 +10969,12 @@ window.gmgAi = (function () {
             if (typeof showToast === 'function') showToast('تم العودة للوضع العام لجميع المصانع', 'info');
         },
         closeChat: function () {
-            /* المساعد مدمج في الصفحة الرئيسية ولا يُخفى؛ الزر يوقف الصوت ويرجع لأعلى القسم */
+            var panel = document.getElementById('gmgAiChatPanel');
+            var fab = document.getElementById('gmgAiFab');
+            if (panel) panel.classList.add('hidden');
+            if (fab && appState.currentUser) fab.classList.remove('hidden');
             if (isVoiceActive) this.stopVoice();
             stopSpeaking();
-            var card = document.getElementById('aiMaintenanceAssistantCard');
-            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
         },
         toggleExpand: function () {
             var panel = document.getElementById('gmgAiChatPanel');
@@ -11435,22 +11546,5 @@ window.gmgAi = (function () {
 })();
 </script>
 
-
-<script>
-/* تهيئة المساعد الذكي المدمج عند فتح التطبيق دون سرقة التركيز أو التمرير */
-(function initEmbeddedGmgAi() {
-    var tries = 0;
-    var timer = setInterval(function () {
-        tries++;
-        var ready = window.gmgAi && typeof appState !== 'undefined' && appState && appState.currentUser;
-        if (ready) {
-            clearInterval(timer);
-            try { window.gmgAi.openChat({ init: true }); } catch (e) {}
-        } else if (tries > 120) {
-            clearInterval(timer);
-        }
-    }, 500);
-})();
-</script>
 </body>
 </html>
