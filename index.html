@@ -376,7 +376,6 @@
                 </div>
 
                 
-<button type="button" onclick="openPmReport()" class="rounded-xl bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800" data-i18n="dash_pm_report_btn"><i class="fas fa-file-pdf"></i> تقرير الصيانة الدورية حسب الفترة</button>
                 <div id="lowStockBanner" class="hidden bg-red-50 border-r-4 border-red-500 p-4 rounded-xl shadow-sm flex items-start justify-between gap-3">
                     <div class="flex items-start gap-3">
                         <i class="fas fa-boxes-stacked text-red-600 text-xl mt-0.5"></i>
@@ -485,11 +484,8 @@
                         <p class="text-slate-300 text-sm" data-i18n="admin_desc">إدارة بنود الصيانة الدورية (PM)، وتصدير التقارير، وإضافة المعدات.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <button type="button" onclick="exportInspectionsCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg text-xs font-bold transition shadow-md flex items-center gap-2 cursor-pointer">
-                            <i class="fas fa-file-excel text-sm"></i> <span data-i18n="admin_export_insp">تصدير الفحص اليومي (Excel)</span>
-                        </button>
-                        <button type="button" onclick="exportPmAndIssuesCSV()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-xs font-bold transition shadow-md flex items-center gap-2 cursor-pointer">
-                            <i class="fas fa-file-csv text-sm"></i> <span data-i18n="admin_export_pm">تصدير الصيانة والأعطال (Excel)</span>
+                        <button type="button" onclick="showReportsCenter()" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2.5 rounded-lg text-xs font-extrabold transition shadow-md flex items-center gap-2 cursor-pointer">
+                            <i class="fas fa-folder-open text-sm"></i> <span>مركز التقارير</span>
                         </button>
                         <button type="button" onclick="exportGmgBackup()" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2.5 rounded-lg text-xs font-bold transition shadow-md flex items-center gap-2 cursor-pointer">
                             <i class="fas fa-database text-sm"></i> <span data-i18n="admin_backup">نسخة احتياطية (JSON)</span>
@@ -740,7 +736,7 @@
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="updates_notes_label">رسالة التحديث التوضيحية للمستخدمين</label>
-                                <input type="text" id="admin-new-version-notes" class="w-full border rounded-xl px-3 py-2 text-xs sm:text-sm bg-white" value="تم تحديث التطبيق وإضافة تحسينات في الصيانة الذكية وسرعة الاستجابة.">
+                                <input type="text" id="admin-new-version-notes" class="w-full border rounded-xl px-3 py-2 text-xs sm:text-sm bg-white" value="مركز التقارير • لوحة المشرف • إدارة المعدات • سجل الإشعارات • سجل تغييرات الأعطال • عدّاد قطع الغيار • البحث بالصورة • تنبيه نقص المخزون">
                             </div>
                         </div>
 
@@ -2823,7 +2819,7 @@
                 unsubs.push(f.onSnapshot(dref('cfg', 'appVersion'), (s) => {
                     if (s.exists() && s.data()) {
                         const cloudVer = String(s.data().version || '').trim();
-                        const notes = s.data().notes || 'تم إصدار نسخة أحدث ومحدثة من التطبيق تشمل تحسينات الذكاء الاصطناعي والأداء.';
+                        const notes = s.data().notes || 'مركز التقارير • لوحة المشرف • إدارة المعدات • سجل الإشعارات • سجل تغييرات الأعطال • عدّاد قطع الغيار • البحث بالصورة • تنبيه نقص المخزون';
                         const cmp = (typeof window.gmgCompareVersions === 'function')
                             ? window.gmgCompareVersions(cloudVer, window.GMG_APP_VERSION)
                             : (cloudVer !== String(window.GMG_APP_VERSION).trim() ? 1 : 0);
@@ -4605,7 +4601,7 @@
                         <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800">${doneCount}</span>
                     </button>
                 </div>
-                <button type="button" onclick="openPmReport()" class="mb-3 rounded-xl bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800"><i class="fas fa-file-pdf"></i> تقرير PDF لبنود اليوم</button>`;
+                <button type="button" onclick="closeModal();showReportsCenter('pm')" class="mb-3 rounded-xl bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800"><i class="fas fa-folder-open"></i> مركز التقارير</button>`;
 
             // مواعيد تغيير قطع الغيار (4000 ساعة من قراءة العداد وقت التغيير) — فوق قوائم البنود في كل تبويب
             htmlOut += renderPartChangeSection(eq);
@@ -4917,14 +4913,8 @@
         const pmReportDay = value => new Date(value).toLocaleDateString('sv-SE', {timeZone:'Asia/Riyadh'});
 
         window.openPmReport = function() {
-            const today = pmReportDay(Date.now());
-            document.getElementById('pmReportFrom').value = today;
-            document.getElementById('pmReportTo').value = today;
-            const factories = document.getElementById('pmReportFactory');
-            factories.replaceChildren(new Option('كل المصانع', ''));
-            appState.factories.forEach(factory => factories.add(new Option(factory.name, factory.id)));
-            fillPmReportEquipment();
-            openModal('form-pm-report', _t('pm_report_title'));
+            if (typeof window.showReportsCenter === 'function') { window.showReportsCenter('pm'); return; }
+            showToast('مركز التقارير غير متاح حالياً.', 'info');
         };
 
         window.fillPmReportEquipment = function() {
@@ -9506,14 +9496,8 @@
     }
     $('gdcRecords').innerHTML = html;
   }
-  window.openDailyInspectionCenter = async function() {
-    ensureCenter();
-    $('gmgDailyCenter').style.display='block';
-    $('gdcFactory').value=selectedFactory;
-    $('gdcDate').value=selectedDate;
-    $('gdcRecords').innerHTML='<div class="gdc-card p-8 text-center text-slate-500"><i class="fas fa-spinner fa-spin text-2xl"></i><p class="mt-2">جاري تحميل سجلات الفحص...</p></div>';
-    await fetchRecords();
-    render();
+  window.openDailyInspectionCenter = function() {
+    if (typeof window.showReportsCenter === 'function') { window.showReportsCenter('insp'); return; }
   };
   window.closeDailyInspectionCenter = function(){ if($('gmgDailyCenter')) $('gmgDailyCenter').style.display='none'; };
   window.filterDailyInspectionCenter = function(){ selectedFactory=$('gdcFactory').value; selectedDate=$('gdcDate').value || 'all'; render(); };
@@ -9587,14 +9571,6 @@
   };
   function addDashboardEntry(){
     const dash=$('view-dashboard');
-    if(!dash || $('gdcDashboardCard')) return;
-    const card=document.createElement('button');
-    card.id='gdcDashboardCard';card.type='button';
-    card.className='w-full text-right bg-white border-2 border-blue-200 hover:border-blue-500 rounded-2xl p-4 shadow-sm hover:shadow-md transition flex items-center justify-between gap-3 mt-4';
-    card.onclick=()=>window.openDailyInspectionCenter();
-    card.innerHTML=`<span class="flex items-center gap-3"><span class="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-xl"><i class="fas fa-clipboard-check"></i></span><span><b class="block text-slate-900">الفحوصات اليومية لجميع المصانع</b><small class="block text-slate-500 mt-1">عرض موحد • ترتيب المصانع • Excel • PDF</small></span></span><i class="fas fa-chevron-left text-blue-700"></i>`;
-    const target=dash.querySelector('#dashboardFactoryLinks')?.parentElement?.parentElement || dash;
-    target.appendChild(card);
     const aiCard = $('aiMaintenanceAssistantCard');
     if (aiCard && dash) dash.appendChild(aiCard);
   }
@@ -10850,8 +10826,7 @@ window.gmgAi = (function () {
                 if (target === 'admin' && role === 'admin' && typeof showAdminSettings === 'function') { showAdminSettings(); return { ok: true, msg: 'تم الانتقال للوحة المشرف' }; }
                 if (target && typeof showFactory === 'function') { showFactory(target); return { ok: true, msg: 'تم الانتقال إلى ' + target.toUpperCase() }; }
             } else if (act.action === 'EXPORT_CSV') {
-                if (act.type === 'inspections' && typeof exportInspectionsCSV === 'function') { exportInspectionsCSV(); return { ok: true, msg: 'تم تصدير الفحوصات اليومية' }; }
-                if (typeof exportPmAndIssuesCSV === 'function') { exportPmAndIssuesCSV(); return { ok: true, msg: 'تم تصدير الصيانة والأعطال' }; }
+                if (typeof window.showReportsCenter === 'function') { window.showReportsCenter(act.type === 'inspections' ? 'insp' : 'pm'); return { ok: true, msg: 'تم فتح مركز التقارير' }; }
             }
         } catch (err) { console.error('AI Action Error:', err); }
         return { ok: false, msg: '' };
@@ -11284,7 +11259,7 @@ window.gmgAi = (function () {
                 </h4>
                 <button type="button" onclick="dismissAppUpdatePrompt()" class="text-slate-400 hover:text-white text-xs p-1" title="إغلاق"><i class="fas fa-times"></i></button>
             </div>
-            <p class="text-xs text-slate-300 mt-1 leading-relaxed" id="gmgUpdatePromptNotes">تم إصدار نسخة أحدث ومحدثة من التطبيق. اضغط بالأسفل للتحديث فوراً دون فقدان أي بيانات.</p>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed" id="gmgUpdatePromptNotes">مركز التقارير • لوحة المشرف • إدارة المعدات • سجل الإشعارات • سجل تغييرات الأعطال • عدّاد قطع الغيار • البحث بالصورة • تنبيه نقص المخزون</p>
             <div class="flex items-center gap-2 mt-3">
                 <button id="gmgApplyUpdateBtn" type="button" onclick="gmgApplyAppUpdate()" class="flex-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-2 px-3 rounded-xl text-xs transition shadow flex items-center justify-center gap-1.5">
                     <i class="fas fa-arrow-up-right-from-square"></i> <span>تحديث التطبيق الآن</span>
@@ -11333,7 +11308,7 @@ window.gmgAi = (function () {
         box.classList.remove('hidden');
     };
 
-    const releaseNotes = 'فتح أسرع للفحص اليومي، وتحميل السجل على دفعات، وعرض ساعات التشغيل المسجلة على بطاقات المعدات.';
+    const releaseNotes = 'مركز التقارير • لوحة المشرف • إدارة المعدات • سجل الإشعارات • سجل تغييرات الأعطال • عدّاد قطع الغيار • البحث بالصورة • تنبيه نقص المخزون';
     const seenReleaseKey = 'gmg_seen_release:' + window.GMG_APP_VERSION;
 
     function showInstalledRelease() {
@@ -11786,7 +11761,7 @@ function unifyAdminEquipment() {
     const sec = document.createElement('div');
     sec.id = 'gmg-equip-manage';
     sec.className = 'lg:col-span-2 space-y-3';
-    sec.innerHTML = '<div class="bg-gradient-to-l from-blue-900 to-blue-700 text-white rounded-2xl px-4 py-3 flex items-center gap-3 shadow"><span class="text-2xl">🏭</span><div><div class="font-black">إدارة المعدات</div><div class="text-[11px] text-blue-100">إضافة معدة جديدة أو إزالة معدة موجودة — في مكان واحد (للمشرف فقط)</div></div></div>';
+    sec.innerHTML = '<div class="bg-gradient-to-l from-blue-900 to-blue-700 text-white rounded-2xl px-4 py-3 flex items-center gap-3 shadow"><span class="text-2xl">🏭</span><div><div class="font-black">إدارة المعدات</div></div></div>';
     const grid = document.createElement('div');
     grid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-6 items-start';
     addPanel.parentNode.insertBefore(sec, addPanel);
@@ -11848,7 +11823,7 @@ function injectViews() {
     <div id="view-reports-center" class="hidden space-y-4">
         <div class="bg-gradient-to-l from-blue-900 to-blue-700 text-white rounded-3xl p-5 shadow-lg flex flex-wrap items-center gap-3">
             <div class="text-4xl">🗂️</div>
-            <div class="flex-1 min-w-[200px]"><h2 class="text-xl font-black">مركز التقارير</h2><p class="text-xs text-blue-100">الصيانة الدورية • الفحص اليومي • الأعطال • أعمال اليوم — كلها بترويسة حديد الراجحي، وتصدير PDF / Excel بضغطة واحدة.</p></div>
+            <div class="flex-1 min-w-[200px]"><h2 class="text-xl font-black">مركز التقارير</h2></div>
             <button type="button" onclick="showDashboard()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-4 py-2 rounded-xl">← رجوع للوحة الرئيسية</button>
         </div>
         <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-3">
@@ -11877,7 +11852,7 @@ function injectViews() {
     <div id="view-supervisor-board" class="hidden space-y-4">
         <div class="bg-gradient-to-l from-slate-900 to-blue-900 text-white rounded-3xl p-5 shadow-lg flex flex-wrap items-center gap-3">
             <div class="text-4xl">🧭</div>
-            <div class="flex-1 min-w-[200px]"><h2 class="text-xl font-black">لوحة المشرف — متابعة الصباح</h2><p class="text-xs text-blue-100">أعطال مفتوحة وعمرها • زمن الإصلاح • نشاط كل فني • لم تُفحص اليوم • قطع قرب 4000 ساعة • مخزون قرب النفاد.</p></div>
+            <div class="flex-1 min-w-[200px]"><h2 class="text-xl font-black">لوحة المشرف</h2></div>
             <button type="button" onclick="gmgRenderSupervisorBoard(true)" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl">🔄 تحديث</button>
             <button type="button" onclick="showDashboard()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-4 py-2 rounded-xl">← رجوع</button>
         </div>
@@ -11905,7 +11880,7 @@ function showExtraView(id, title) {
     if (window.innerWidth < 768 && typeof closeSidebar === 'function') closeSidebar();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-window.showReportsCenter = function () { showExtraView('view-reports-center', 'مركز التقارير'); populateRcFilters(); paintRcType(); };
+window.showReportsCenter = function (type) { if (type && REPORT_TYPES[type]) rcType = type; showExtraView('view-reports-center', 'مركز التقارير'); populateRcFilters(); paintRcType(); };
 window.showSupervisorBoard = function () {
     if (!isAdmin()) { if (typeof showToast === 'function') showToast('لوحة المشرف متاحة للمشرف فقط', 'danger'); return; }
     showExtraView('view-supervisor-board', 'لوحة المشرف'); gmgRenderSupervisorBoard(false);
@@ -11931,11 +11906,14 @@ function ensureNavAndButtons() {
     const sbBtn = $('gmg-dashboard-supervisor-btn'); if (sbBtn) sbBtn.classList.toggle('hidden', !isAdmin());
 }
 function injectDashboardButtons() {
-    const pmBtn = document.querySelector('button[onclick="openPmReport()"]');
-    if (!pmBtn || $('gmg-dashboard-reports-btn')) return;
-    const mk = (id, label, cls, fn) => { const b = document.createElement('button'); b.id = id; b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; pmBtn.parentNode.insertBefore(b, pmBtn.nextSibling); return b; };
-    mk('gmg-dashboard-supervisor-btn', '🧭 لوحة المشرف', 'bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition', () => showSupervisorBoard());
+    const anchor = $('lowStockBanner');
+    if (!anchor || $('gmg-dashboard-reports-btn')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'flex flex-wrap items-center gap-2';
+    const mk = (id, label, cls, fn) => { const b = document.createElement('button'); b.id = id; b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; wrap.appendChild(b); return b; };
     mk('gmg-dashboard-reports-btn', '🗂️ مركز التقارير', 'bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow transition', () => showReportsCenter());
+    mk('gmg-dashboard-supervisor-btn', '🧭 لوحة المشرف', 'bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition', () => showSupervisorBoard());
+    anchor.parentNode.insertBefore(wrap, anchor);
 }
 
 
